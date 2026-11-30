@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Šatna · Roman</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🧺%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="satna">
+
+<header class="satna-hlava">
+  <h1 class="obri">Romanova<br>šatna</h1>
+  <a class="stitek" href="./" style="--c: var(--yellow)">← Veřejná stránka</a>
+</header>
+
+<main class="satna-mrizka">
+  <section class="karta k-pocasi">
+    <h2>Počasí dnes</h2>
+    <div id="pocasi">Načítám…</div>
+  </section>
+
+  <section class="karta k-picker">
+    <h2>Co dnes na sebe?</h2>
+    <div class="picker">
+      <div id="picker-postava"></div>
+      <ul class="sloty" id="sloty"></ul>
+    </div>
+    <div class="ovladani">
+      <button class="stitek" style="--c: var(--green); --r: -3deg" id="b-znovu">Znovu 🔀</button>
+      <button class="stitek" style="--c: var(--pink); --r: 2deg" id="b-nosim">Dnes nosím tohle ✔</button>
+    </div>
+    <p id="stav"></p>
+  </section>
+
+  <section class="karta k-kos">
+    <h2>Koš na praní</h2>
+    <div id="kos"></div>
+  </section>
+
+  <section class="karta k-denik">
+    <h2>Deník</h2>
+    <ol class="denik" id="denik"></ol>
+  </section>
+
+  <section class="karta k-satnik">
+    <h2>Šatník</h2>
+    <ul class="satnik" id="satnik"></ul>
+  </section>
+
+  <section class="karta k-nastaveni">
+    <h2>Nastavení</h2>
+    <p><b>Poloha</b> pro předpověď. Uloží se jen v tomhle prohlížeči a jde jen do Open-Meteo, na web ani do repa nikdy.</p>
+    <div class="radek">
+      <button id="b-poloha">📍 Použít moji polohu</button>
+      <input id="poloha" placeholder="nebo ručně: 50.08, 14.42" aria-label="Zeměpisná šířka a délka">
+      <button id="b-poloha-ulozit">Uložit</button>
+    </div>
+    <p id="poloha-stav"></p>
+    <p><b>GitHub token</b> pro zápis do <code>denik.json</code>. Fine-grained, jen repo <code>cloth</code>, oprávnění <i>Contents: Read and write</i>. Zůstává jen v tomhle prohlížeči.</p>
+    <div class="radek">
+      <input id="token" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHub token">
+      <button id="b-token">Uložit</button>
+      <button id="b-token-smazat">Smazat</button>
+    </div>
+    <p id="token-stav"></p>
+    <div class="radek"><button id="b-zverejnit">Zveřejnit čekající záznam hned</button></div>
+  </section>
+</main>
+
+<p class="hlaska" id="hlaska" role="status" aria-live="polite"></p>
+<script type="module" src="satna.js"></script>
+</body>
+</html>

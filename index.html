@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What is Roman wearing today?</title>
+<meta name="description" content="Co má Roman na sobě. Každý den, s mírným zpožděním a s komentářem.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E👕%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section class="hero" id="dnes">
+  <h1 class="obri titul"><span class="l">What is<br>Roman</span><span class="r">wearing<br>today?</span></h1>
+  <div class="pas" aria-hidden="true"><div>OUTFIT OUTFIT OUTFIT OUTFIT OUTFIT OUTFIT </div><div>ROMAN ROMAN ROMAN ROMAN ROMAN ROMAN </div></div>
+  <div class="scena">
+    <div class="stitky" id="stitky-l"></div>
+    <div id="dnes-postava"></div>
+    <div class="stitky prave" id="stitky-r"></div>
+  </div>
+  <div class="pod">
+    <span class="stitek" style="--c: var(--paper); --r: 2deg" id="dnes-datum">…</span>
+    <p class="komentar" id="komentar">Načítám šatník…</p>
+    <p class="nap">Najeď nebo ťukni na Romana a rozlož ho na vrstvy.</p>
+  </div>
+</section>
+
+<section class="create" id="create">
+  <div class="troj" style="left: 6%; width: 160px"></div>
+  <div class="troj" style="left: 44%; width: 120px"></div>
+  <div class="troj" style="left: 74%; width: 260px"></div>
+  <h2 class="obri titul"><span class="l">Create</span><span class="r">your own<br>Roman</span></h2>
+  <div class="hriste" id="hriste"></div>
+  <div class="ovladani">
+    <button class="stitek" style="--c: var(--green); --r: -3deg" id="b-zamichat">Zamíchat 🔀</button>
+    <button class="stitek" style="--c: var(--pink); --r: 2deg" id="b-svlect">Svléct do naha</button>
+    <button class="stitek" style="--c: var(--purple); --r: -2deg" id="b-dnes">Dnešní outfit</button>
+  </div>
+  <p class="nap">Táhni kusy na Romana. Ťuknutí = obléct / svléct.</p>
+</section>
+
+<section class="archiv" id="archiv">
+  <h2 class="obri">Archiv</h2>
+  <div class="mrizka" id="archiv-mrizka"></div>
+</section>
+
+<section class="stats" id="stats">
+  <h2 class="obri">Stats</h2>
+  <div class="stats-mrizka" id="stats-mrizka"></div>
+</section>
+
+<footer>
+  <span>Žádná databáze, žádná poloha, jen hadry. Outfit se zveřejňuje večer nebo druhý den.</span>
+  <span>Počasí: <a href="https://open-meteo.com/">Open-Meteo.com</a></span>
+</footer>
+
+<script type="module" src="index.js"></script>
+</body>
+</html>

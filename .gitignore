@@ -1,0 +1,4 @@
+.DS_Store
+# surové fotky mají EXIF s GPS, do repa nikdy
+OBLECENI/
+.claude/
