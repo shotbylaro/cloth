@@ -8,33 +8,41 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🧺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Libre+Franklin:ital,wght@0,400;0,500;0,700;0,800;0,900;1,900&family=Rubik+Mono+One&family=Sedgwick+Ave+Display&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="satna">
 
 <header class="satna-hlava">
-  <h1 class="obri">Romanova<br>šatna</h1>
-  <a class="stitek" href="./" style="--c: var(--yellow)">← Veřejná stránka</a>
+  <h1>Romanova šatna</h1>
+  <a class="tag" href="./" style="--c: var(--zluta); --r: 2deg">Veřejná stránka</a>
 </header>
 
 <main class="satna-mrizka">
-  <section class="karta k-pocasi">
-    <h2>Počasí dnes</h2>
-    <div id="pocasi">Načítám…</div>
-  </section>
-
-  <section class="karta k-picker">
+  <section class="karta k-rano">
     <h2>Co dnes na sebe?</h2>
-    <div class="picker">
+    <p class="rano-pocasi" id="pocasi">Načítám počasí…</p>
+    <fieldset>
+      <legend>Na jakou barvu máš chuť? Nemusíš vybrat nic.</legend>
+      <div class="cipy" id="cipy"></div>
+    </fieldset>
+    <div class="rano">
       <div id="picker-postava"></div>
+      <div class="rano-vysledek">
+        <section class="pin" id="trend" aria-live="polite"></section>
+        <div id="kusy"></div>
+        <p class="nevejde" id="chybi" aria-live="polite"></p>
+        <div class="ovladani">
+          <button class="tag" style="--c: var(--zluta); --r: -3deg" id="b-znovu">Znovu</button>
+          <button class="tag" style="--c: var(--zelena); --r: 2deg" id="b-nosim">Dnes nosím tohle</button>
+        </div>
+        <p id="stav"></p>
+      </div>
+    </div>
+    <details class="upravit">
+      <summary>Upravit ručně a zamknout kus</summary>
       <ul class="sloty" id="sloty"></ul>
-    </div>
-    <div class="ovladani">
-      <button class="stitek" style="--c: var(--green); --r: -3deg" id="b-znovu">Znovu 🔀</button>
-      <button class="stitek" style="--c: var(--pink); --r: 2deg" id="b-nosim">Dnes nosím tohle ✔</button>
-    </div>
-    <p id="stav"></p>
+    </details>
   </section>
 
   <section class="karta k-kos">
@@ -52,11 +60,21 @@
     <ul class="satnik" id="satnik"></ul>
   </section>
 
+  <section class="karta k-vkus">
+    <h2>Můj vkus</h2>
+    <h3>Trendy, podle kterých vybírám</h3>
+    <ul class="vkus-seznam" id="vkus-trendy"></ul>
+    <h3>Moje piny z Pinterestu</h3>
+    <ul class="vkus-seznam" id="vkus-looky"></ul>
+    <h3>Co ti z pinů ve skříni chybí</h3>
+    <ul class="vkus-seznam" id="vkus-chybi"></ul>
+  </section>
+
   <section class="karta k-nastaveni">
     <h2>Nastavení</h2>
     <p><b>Poloha</b> pro předpověď. Uloží se jen v tomhle prohlížeči a jde jen do Open-Meteo, na web ani do repa nikdy.</p>
     <div class="radek">
-      <button id="b-poloha">📍 Použít moji polohu</button>
+      <button id="b-poloha">Použít moji polohu</button>
       <input id="poloha" placeholder="nebo ručně: 50.08, 14.42" aria-label="Zeměpisná šířka a délka">
       <button id="b-poloha-ulozit">Uložit</button>
     </div>

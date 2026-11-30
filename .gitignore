@@ -2,3 +2,5 @@
 # surové fotky mají EXIF s GPS, do repa nikdy
 OBLECENI/
 .claude/
+# uložené piny jsou cizí fotky, do veřejného repa nepatří
+PINTEREST/
