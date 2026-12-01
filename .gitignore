@@ -4,3 +4,6 @@ OBLECENI/
 .claude/
 # uložené piny jsou cizí fotky, do veřejného repa nepatří
 PINTEREST/
+# soukromá data (klon repa cloth-data) a sestavený web, do veřejného repa nikdy
+data/
+_site/

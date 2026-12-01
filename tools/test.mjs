@@ -1,10 +1,17 @@
-// Kontrola logiky šatny: node tools/test.mjs
+// Kontrola logiky šatny, dat a sestavení webu: node tools/test.mjs
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { noseno, jeSpinavy, potrebneTypy, navrhy, barvyNaDnes, davky, barvySedi, komentar, sedi, shoda, nejlepsiLook, statistiky, titulek, kusu,
-  ikonaPocasi, trendKarta, coChybi, BARVY, TYPY } from '../shared.js';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { noseno, jeSpinavy, potrebneTypy, navrhy, barvyNaDnes, davky, barvySedi, sedi, shoda, nejlepsiLook, ikonaPocasi, trendKarta, coChybi,
+  BARVY, TYPY } from '../shared.js';
 
-const obleceni = JSON.parse(readFileSync(new URL('../obleceni.json', import.meta.url)));
+const KOREN = fileURLToPath(new URL('..', import.meta.url));
+const nacti = cesta => JSON.parse(readFileSync(join(KOREN, cesta), 'utf8'));
+// Logika se zkouší na ukázkovém šatníku v tools/ukazka, skutečná data jsou v soukromém repu (složka data/).
+const obleceni = nacti('tools/ukazka/obleceni.json');
 const mapa = Object.fromEntries(obleceni.map(k => [k.id, k]));
 const triko = mapa['triko-bile'];
 
@@ -12,6 +19,7 @@ const denik = { dny: [{ datum: '2026-11-10', kusy: ['triko-bile'] }, { datum: '2
 assert.equal(noseno(triko, denik), 1, 'počítá jen nošení po praní');
 assert.equal(jeSpinavy(triko, denik), true, 'triko jde do koše po 1 nošení');
 assert.equal(jeSpinavy(mapa['boty-bile'], { dny: Array(50).fill({ datum: '2026-11-12', kusy: ['boty-bile'] }), vyprano: {} }), false, 'boty nikdy do koše');
+assert.equal(noseno(triko, { dny: [{ datum: '2026-11-13', kusy: [], poznamka: 'jen poznámka' }], vyprano: {} }), 0, 'den bez kusů nevadí');
 
 assert.deepEqual(potrebneTypy(2, false).sort(), ['boty', 'bunda', 'kalhoty', 'mikina', 'triko']);
 assert.ok(potrebneTypy(10, true).includes('bunda'), 'déšť pod 15 °C = bunda');
@@ -49,8 +57,6 @@ const d = davky(obleceni, spinave);
 assert.deepEqual(d.map(x => `${x.teplota}-${x.skupina}`).sort(), ['30-svetle', '40-tmave', '60-svetle']);
 assert.equal(d.reduce((s, x) => s + x.kusy.length, 0), 3);
 
-assert.equal(typeof komentar({ datum: '2026-11-20', kusy: ['triko-bile'], pocasi: null }, mapa, []), 'string', 'komentář i bez počasí');
-
 // vkus z Pinterestu
 const look = { kusy: { mikina: 'cerna', kalhoty: 'denim', boty: 'bila' } };
 assert.equal(shoda({ mikina: mapa['mikina-cerna'], kalhoty: mapa['kalhoty-dziny'] }, look), 1, 'chybějící typ se nepočítá');
@@ -65,31 +71,56 @@ assert.equal(shoda({ mikina: mapa['mikina-cerna'] }, { musi: ['ruzova'], kusy: {
 assert.match(trendKarta({ look: null, shoda: 0 }, 'nic'), /Mimo trendy/);
 assert.equal(coChybi({ triko: null, mikina: mapa['mikina-cerna'] }, ['ruzova']), 'Nevešlo se: růžová. Chybí triko: nic čistého, co sedí na počasí.');
 assert.equal(coChybi({ triko: null }, [], { triko: null }), '', 'zamčené „nic“ nechybí');
-
-// trendy: platné typy a barvy, růžová mikina s bílou a černou = Pink, Pop, Pins
-const styl = JSON.parse(readFileSync(new URL('../styl.json', import.meta.url)));
-for (const l of [...styl.trendy, ...styl.looky]) {
-  for (const [typ, b] of Object.entries(l.kusy)) {
-    assert.ok(typ in TYPY, `${l.id}: neznámý typ ${typ}`);
-    for (const x of [].concat(b)) assert.ok(x in BARVY, `${l.id}: neznámá barva ${x}`);
-  }
-  for (const x of l.musi ?? []) assert.ok(x in BARVY, `${l.id}: neznámá barva ${x}`);
-}
-for (const k of obleceni) assert.ok(k.barva in BARVY, `${k.id}: neznámá barva ${k.barva}`);
+const styl = nacti('tools/ukazka/styl.json');
 const ruzovy = { triko: mapa['triko-bile'], mikina: mapa['mikina-ruzova'], kalhoty: mapa['kalhoty-cerne'], boty: mapa['boty-bile'] };
 assert.equal(nejlepsiLook(ruzovy, styl.trendy).look.id, 'pink-pop-pins');
 assert.equal(nejlepsiLook(ruzovy, styl.trendy).shoda, 1);
-
-// statistiky a titulky z ukázkového deníku
-const ukazka = JSON.parse(readFileSync(new URL('../denik.json', import.meta.url)));
-const s = statistiky(ukazka.dny, mapa, obleceni, '2026-11-30');
-assert.equal(s.mesic, '2026-11');
-assert.equal(s.top[0].kus.id, 'kalhoty-dziny');
-assert.equal(s.zima.pocasi.t, 1);
-assert.equal(s.pocetDni, 9);
-assert.ok(s.serie.n >= 2);
-for (const d of ukazka.dny) assert.ok(titulek(d, mapa, ukazka.dny).text.length > 5, `titulek pro ${d.datum}`);
-assert.match(titulek(ukazka.dny.at(-1), mapa, ukazka.dny).text, /útočí už 4\. den/);
-assert.deepEqual([1, 2, 4, 5, 11].map(kusu), ['kus', 'kusy', 'kusy', 'kusů', 'kusů']);
 assert.ok(ikonaPocasi(61).includes('<svg') && ikonaPocasi(null) === '');
+
+// Data: platné typy a barvy, každý kus má jedinečný kód pro kalendář. Ukázková i skutečná, když je složka data/ po ruce.
+function zkontroluj(o, s, kde) {
+  for (const k of o) {
+    assert.ok(k.typ in TYPY, `${kde} ${k.id}: neznámý typ ${k.typ}`);
+    assert.ok(k.barva in BARVY, `${kde} ${k.id}: neznámá barva ${k.barva}`);
+    assert.match(k.kod ?? '', /^[A-Z]{2}\d+$/, `${kde} ${k.id}: chybí kód (třeba MI4)`);
+  }
+  assert.equal(new Set(o.map(k => k.kod)).size, o.length, `${kde}: dva kusy mají stejný kód`);
+  for (const l of [...(s.trendy ?? []), ...(s.looky ?? [])]) {
+    for (const [typ, b] of Object.entries(l.kusy)) {
+      assert.ok(typ in TYPY, `${kde} ${l.id}: neznámý typ ${typ}`);
+      for (const x of [].concat(b)) assert.ok(x in BARVY, `${kde} ${l.id}: neznámá barva ${x}`);
+    }
+    for (const x of l.musi ?? []) assert.ok(x in BARVY, `${kde} ${l.id}: neznámá barva ${x}`);
+  }
+}
+zkontroluj(obleceni, styl, 'ukázka');
+if (existsSync(join(KOREN, 'data/obleceni.json'))) zkontroluj(nacti('data/obleceni.json'), nacti('data/styl.json'), 'data');
+
+// Web: ven jde jen kód a dnešní fit (typ + obrázek pod hashem). Nic z karet, deníku ani poznámek.
+const tmp = mkdtempSync(join(tmpdir(), 'web-'));
+const data = join(tmp, 'data');
+const dnesPraha = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Prague' });
+for (const k of obleceni) {
+  mkdirSync(dirname(join(data, k.obrazek)), { recursive: true });
+  writeFileSync(join(data, k.obrazek), `<svg>${k.id}</svg>`);
+}
+writeFileSync(join(data, 'obleceni.json'), JSON.stringify(obleceni));
+const postav = (dny, kam) => {
+  writeFileSync(join(data, 'denik.json'), JSON.stringify({ dny, vyprano: {} }));
+  execFileSync('node', ['tools/web.mjs', data, kam], { cwd: KOREN });
+  return JSON.parse(readFileSync(join(kam, 'dnes.json'), 'utf8'));
+};
+const web = join(tmp, 'web');
+const fit = postav([{ datum: '2026-01-01', kusy: ['triko-zlute'] }, { datum: dnesPraha, kusy: ['mikina-ruzova', 'kalhoty-dziny'], poznamka: 'tajná poznámka' }], web);
+assert.equal(fit.datum, dnesPraha);
+assert.deepEqual(fit.kusy.map(k => k.typ), ['mikina', 'kalhoty']);
+for (const k of fit.kusy) {
+  assert.deepEqual(Object.keys(k).sort(), ['obrazek', 'typ'], 'kus na webu má jen typ a obrázek');
+  assert.match(k.obrazek, /^f\/[0-9a-f]{20}\.svg$/, 'obrázek bez názvu kusu');
+  assert.ok(existsSync(join(web, k.obrazek)));
+}
+assert.equal(readdirSync(join(web, 'f')).length, 2, 'jen obrázky dnešních kusů');
+for (const f of ['obleceni.json', 'denik.json', 'styl.json', 'data', 'tools', 'README.md']) assert.ok(!existsSync(join(web, f)), `${f} nesmí na web`);
+assert.ok(existsSync(join(web, 'index.html')) && existsSync(join(web, 'satna.js')));
+assert.deepEqual(postav([{ datum: '2026-01-01', kusy: ['triko-zlute'] }], join(tmp, 'web2')), { datum: null }, 'včerejší fit na web nejde');
 console.log('✓ všechno sedí');

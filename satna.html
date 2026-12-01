@@ -18,7 +18,18 @@
   <a class="tag" href="./" style="--c: var(--zluta); --r: 2deg">Veřejná stránka</a>
 </header>
 
-<main class="satna-mrizka">
+<section class="karta prihlaseni" id="prihlaseni" hidden>
+  <h2>Šatna je zamčená</h2>
+  <p>Odemkneš ji svým GitHub tokenem. Tenhle prohlížeč si ho zapamatuje, takže ho na každém zařízení zadáš jen jednou. Ulož si ho do správce hesel jako heslo.</p>
+  <form class="radek" id="f-prihlaseni">
+    <input type="text" name="username" value="roman" autocomplete="username" hidden>
+    <input id="token" type="password" autocomplete="current-password" placeholder="github_pat_…" aria-label="GitHub token" required>
+    <button>Odemknout</button>
+  </form>
+  <p id="token-stav" role="status"></p>
+</section>
+
+<main class="satna-mrizka" id="obsah" hidden>
   <section class="karta k-rano">
     <h2>Co dnes na sebe?</h2>
     <p class="rano-pocasi" id="pocasi">Načítám počasí…</p>
@@ -36,7 +47,6 @@
           <button class="tag" style="--c: var(--zluta); --r: -3deg" id="b-znovu">Znovu</button>
           <button class="tag" style="--c: var(--zelena); --r: 2deg" id="b-nosim">Dnes nosím tohle</button>
         </div>
-        <p id="stav"></p>
       </div>
     </div>
     <details class="upravit">
@@ -52,6 +62,10 @@
 
   <section class="karta k-denik">
     <h2>Deník</h2>
+    <form class="radek" id="f-poznamka">
+      <input id="poznamka" maxlength="300" placeholder="Co jsi dnes dělal a kde?" aria-label="Poznámka ke dni, půjde do přehledu v kalendáři">
+      <button>Uložit poznámku</button>
+    </form>
     <ol class="denik" id="denik"></ol>
   </section>
 
@@ -79,14 +93,9 @@
       <button id="b-poloha-ulozit">Uložit</button>
     </div>
     <p id="poloha-stav"></p>
-    <p><b>GitHub token</b> pro zápis do <code>denik.json</code>. Fine-grained, jen repo <code>cloth</code>, oprávnění <i>Contents: Read and write</i>. Zůstává jen v tomhle prohlížeči.</p>
-    <div class="radek">
-      <input id="token" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHub token">
-      <button id="b-token">Uložit</button>
-      <button id="b-token-smazat">Smazat</button>
-    </div>
-    <p id="token-stav"></p>
-    <div class="radek"><button id="b-zverejnit">Zveřejnit čekající záznam hned</button></div>
+    <p><b>Zamknout šatnu</b> smaže token z tohohle prohlížeče. Hodí se na cizím zařízení.</p>
+    <div class="radek"><button id="b-zamknout">Zamknout šatnu</button></div>
+    <p class="drobne">Počasí: <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).</p>
   </section>
 </main>
 

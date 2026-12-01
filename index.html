@@ -3,128 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Romanoviny: What is Roman wearing today?</title>
-<meta name="description" content="Bulvár, který ví, co má Roman na sobě. Každý den, se zpožděním a s poznámkami fixem.">
+<title>What is Roman wearing today?</title>
+<meta name="description" content="Co má Roman dnes na sobě. Jen dnešní fit, nic víc.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23e30613'/%3E%3Ctext x='50' y='78' font-size='80' text-anchor='middle' fill='white' font-family='Impact,sans-serif'%3ER%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Anton&family=Libre+Franklin:ital,wght@0,400;0,500;0,700;0,900;1,800;1,900&family=Rubik+Mono+One&family=Sedgwick+Ave+Display&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Anton&family=Libre+Franklin:ital,wght@0,400;0,700;0,900;1,900&family=Rubik+Mono+One&family=Sedgwick+Ave+Display&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="verejna">
 
 <header class="mast">
   <p class="logo" id="logo">Romanoviny</p>
-  <p class="motto">What is Roman wearing today? Víme to dřív než on.</p>
-  <dl class="udaje" id="udaje"></dl>
+  <h1 class="motto">What is Roman wearing today?</h1>
 </header>
 
-<main class="titulka" id="titulka">
-  <div class="pas">
-    <div class="clanek">
-      <p class="kicker" id="kicker">Exkluzivně</p>
-      <h1 class="titulek" id="titulek" tabindex="-1">Načítáme drby…</h1>
-      <figure class="foto">
-        <div class="scena" id="scena">
-          <ul class="poznamky vlevo" id="pozn-l"></ul>
-          <div class="figura" id="figura"></div>
-          <ul class="poznamky vpravo" id="pozn-r"></ul>
-          <p class="bublina" id="komentar"></p>
-          <div class="listovani">
-            <button class="listuj" id="b-starsi" aria-label="Starší vydání"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-            <p class="dymo" id="datum"></p>
-            <button class="listuj" id="b-novejsi" aria-label="Novější vydání"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-          </div>
-          <svg class="sipky" id="sipky" aria-hidden="true"></svg>
-        </div>
-        <figcaption class="popisek" id="popisek"></figcaption>
-      </figure>
-      <section class="inzerce">
-        <h2>Inzerce</h2>
-        <ul id="inzerce"></ul>
-      </section>
-    </div>
-    <aside class="sloupek">
-      <figure class="vystrizek" id="pocasi"></figure>
-      <section class="pin" id="trend" aria-label="Trend dne"></section>
-      <section class="burza">
-        <h2>Burza hadrů</h2>
-        <table id="burza"></table>
-        <p class="drobne">Kolikrát za posledních 7 dní, proti týdnu předtím.</p>
-      </section>
-    </aside>
-  </div>
+<main class="dnes">
+  <p class="bublina" id="bublina" hidden>Ještě se oblékám. Mrkni sem později.</p>
+  <figure class="fit" id="fit" aria-label="Romanův dnešní outfit"></figure>
+  <p class="dymo" id="datum"></p>
 </main>
-
-<section class="poradna" id="poradna">
-  <h2 class="sekce">Módní poradna</h2>
-  <p class="uvod">Vyber počasí a barvy. Redakce složí outfit z Romanových čistých věcí a řekne, kterému trendu z Pinterestu odpovídá.</p>
-  <div class="poradna-mriz">
-    <div class="volby">
-      <fieldset><legend>Jaké je venku počasí?</legend><div class="cipy" id="p-pocasi"></div></fieldset>
-      <fieldset><legend>Na jakou barvu má Roman chuť?</legend><div class="cipy" id="p-barvy"></div></fieldset>
-      <p class="nevejde" id="p-chybi" aria-live="polite"></p>
-    </div>
-    <div class="p-figura" id="p-figura"></div>
-    <div class="p-vysledek">
-      <section class="pin" id="p-trend" aria-live="polite"></section>
-      <div id="p-kusy"></div>
-      <button class="tag" style="--c: var(--zluta); --r: -2deg" id="p-znovu">Jiný outfit</button>
-    </div>
-  </div>
-</section>
-
-<section class="create" id="create">
-  <div class="mraky" aria-hidden="true"></div>
-  <div class="troj" style="left: 5%; width: 170px"></div>
-  <div class="troj" style="left: 47%; width: 110px"></div>
-  <div class="troj" style="left: 77%; width: 250px"></div>
-  <p class="kicker">Soutěž</p>
-  <h2 class="hlavicka"><span>Create</span><span>your own<br>Roman</span></h2>
-  <div class="kupon">
-    <svg class="nuzky" viewBox="0 0 32 32" aria-hidden="true"><circle cx="7" cy="9" r="4.5"/><circle cx="7" cy="23" r="4.5"/><path d="M10.5 11.5L29 25M10.5 20.5L29 7"/></svg>
-    <div class="hriste" id="hriste"><div class="pokoj" aria-hidden="true"></div></div>
-    <div class="tlacitka">
-      <button class="tag" style="--c: var(--zelena); --r: -4deg" id="b-zamichat">Zamíchat
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3c4 0 6 10 10 10h4M3 17h3c1.5 0 2.7-1.4 3.8-3.2M14 10.2C15 8.4 16.3 7 18 7h2M17 4l3 3-3 3M17 14l3 3-3 3"/></svg></button>
-      <button class="tag" style="--c: var(--ruzova); --r: 3deg" id="b-svlect">Svléct do naha
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <button class="tag" style="--c: var(--fialova); --r: -2deg" id="b-dnes">Jak ho viděli svědci
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5a2 2 0 1 1 2 2c-1 .4-2 1-2 2V12L3 18h18l-9-6"/></svg></button>
-      <button class="tag" style="--c: var(--zluta); --r: 4deg" id="b-ulozit">Uložit obrázek
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
-    </div>
-    <p class="napoveda">Kusy přetáhni na Romana. Ťuknutím je oblékneš nebo svlékneš. Obrázek pak pošli dál, výherce nebude, ale pocit je k nezaplacení.</p>
-  </div>
-</section>
-
-<section class="arch" id="archiv">
-  <h2 class="sekce">Starší vydání</h2>
-  <p class="rucne">ťukni na snímek a otevře se celé vydání</p>
-  <div class="film" id="film"></div>
-</section>
-
-<section class="cisla" id="cisla">
-  <h2 class="sekce">Čísla, která šokují</h2>
-  <div class="cisla-mriz">
-    <figure class="rozeta" id="rozeta"></figure>
-    <div class="grafy">
-      <div class="carky" id="carky"></div>
-      <div class="podil" id="podil"></div>
-    </div>
-    <div class="razitka" id="razitka"></div>
-  </div>
-</section>
-
-<footer class="tiraz">
-  <p><b>Romanoviny</b>, nezávislý deník o jednom šatníku. Šéfredaktor: Roman. Zpravodaj: algoritmus. Trendy: Pinterest. Počasí: <a href="https://open-meteo.com/">Open-Meteo.com</a>.</p>
-  <p class="dymo">Žádná poloha, žádná databáze</p>
-</footer>
-
-<dialog class="karta-kusu" id="karta" aria-labelledby="karta-nazev">
-  <button class="zavrit" id="karta-zavrit" aria-label="Zavřít"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  <div id="karta-obsah"></div>
-</dialog>
 
 <script type="module" src="index.js"></script>
 </body>

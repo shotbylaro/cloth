@@ -1,33 +1,55 @@
 # What is Roman wearing today?
 
-Statický web bez databáze a bez frameworků.
+Statický web bez databáze a bez frameworků. Veřejný je jen dnešní fit. Všechno ostatní je v soukromém repu a v šatně za tokenem.
 
-- `index.html`: veřejná stránka Romanoviny, bulvár slepený z výstřižků. Titulek dne, Roman s poznámkami fixem a kartou každého kusu, trend dne, burza hadrů, inzerce, módní poradna (vybereš počasí a barvy), Create your own Roman, starší vydání a čísla.
-- `satna.html`: soukromá šatna. Ráno vybereš barvy, na které máš chuť, picker složí outfit z čistých věcí podle trendů a dáš „Dnes nosím tohle“. Dál deník a koš na praní. Bez tokenu nic nezapíše.
-- `obleceni.json`: karty kusů. `denik.json`: co jsem kdy nosil a kdy se co vypralo. `styl.json`: trendy a looky z vlastních pinů.
-- `shared.js`: společná logika (výběr outfitu, počítání nošení, pračky, komentáře). Kontrola: `node tools/test.mjs`.
+- `index.html`: veřejná stránka. Roman v dnešním fitu a datum, nic víc: žádné názvy kusů, praní, počty ani historie. Po půlnoci fit zmizí.
+- `satna.html`: soukromá šatna, odemyká se GitHub tokenem. Ráno vybereš barvy, picker složí outfit z čistých věcí podle trendů a dáš „Dnes nosím tohle“.
+  Dál deník s celou historií a poznámkou ke dni, koš na praní, šatník s kódy kusů, vkus a nastavení.
+- `shared.js`: společná logika (výběr outfitu, počítání nošení, pračky). Kontrola: `node tools/test.mjs`.
+- `tools/web.mjs`: postaví veřejný web, tedy kód a dnešní fit. Spouští ho GitHub Actions (`.github/workflows/web.yml`).
+- `tools/kalendar.gs`: denní přehled v Google Kalendáři (Google Apps Script).
 
-Teď jsou v repu ukázková data (`"ukazka": true`, obrázky v `img/ukazka/`). Ukázkový deník se smaže sám při prvním ostrém zápisu ze šatny.
+## Kde jsou data
+
+- `shotbylaro/cloth` (veřejné): jen kód. Web z něj nasazuje GitHub Actions na GitHub Pages.
+- `shotbylaro/cloth-data` (soukromé): `obleceni.json` (karty kusů), `denik.json` (co jsem kdy nosil, poznámky, praní), `styl.json` (trendy a looky z pinů) a `img/` (fotky kusů).
+  Lokálně je to složka `data/`, která je v `.gitignore` veřejného repa.
+
+Jak se fit dostane na web:
+
+1. V šatně dáš „Dnes nosím tohle“. Šatna zapíše den do soukromého deníku a pošle do repa `cloth` signál `web`.
+2. GitHub Actions stáhne soukromá data a `tools/web.mjs` z nich vezme jen dnešní kusy: typ a obrázek pod jménem z hashe. Pak web nasadí. Trvá to asi minutu.
+3. Po půlnoci Apps Script pustí nasazení znovu a fit z webu zmizí.
+
+Fit se nezapisuje do veřejného repa ani do jeho historie. Artefakt s webem se po nasazení hned smaže.
+
+Lokálně: šatna na `localhost` bez tokenu čte složku `data/`, ať jde zkoušet. Zapisovat pak nejde.
 
 ## Nové oblečení
 
 1. Fotky dej do složky `OBLECENI/`. Ta je v `.gitignore`, protože fotky z mobilu mají v EXIFu GPS.
    Ke každému kusu dvě fotky: `mikina-cerna.jpg` (celý kus, nejlíp rozložený na kontrastním podkladu) a `mikina-cerna-cedulka.jpg` (prací symboly).
-2. Vyříznutí pozadí (macOS, nic se nestahuje): `swift tools/vyrez.swift OBLECENI img`. Výsledné PNG nemá žádná metadata.
-3. Karta do `obleceni.json`. Tohle udělá Claude z fotek cedulek:
+2. Vyříznutí pozadí (macOS, nic se nestahuje): `swift tools/vyrez.swift OBLECENI data/img`. Výsledné PNG nemá žádná metadata.
+3. Karta do `data/obleceni.json`. Tohle udělá Claude z fotek cedulek:
 
 ```json
-{ "id": "mikina-cerna", "typ": "mikina", "nazev": "Černá mikina", "barva": "cerna", "barvaHex": "#26262a",
+{ "id": "mikina-cerna", "kod": "MI4", "typ": "mikina", "nazev": "Černá mikina", "barva": "cerna", "barvaHex": "#26262a",
   "material": "100 % bavlna", "obrazek": "img/mikina-cerna.png",
   "prani": { "teplota": 30, "susicka": false, "zehleni": "ne", "narub": true, "skupina": "tmave" },
   "pocasi": { "min": -30, "max": 20, "dest": true }, "limit": 4 }
 ```
 
+- `kod`: krátký kód do kalendáře. Dvě písmena typu a číslo: TR triko, MI mikina, BU bunda, KA kalhoty, BO boty. Jednou daný kód se nemění, ať staré přehledy v kalendáři sedí.
 - `typ`: `triko`, `mikina`, `bunda`, `kalhoty` nebo `boty`.
 - `barva`: klíč z `BARVY` v `shared.js`. Neutrální barvy jdou ke všemu, výrazná smí být v outfitu jen jedna.
 - `pocasi`: kus se nabízí, jen když je denní teplota mezi `min` a `max`. Při dešti jen kusy s `"dest": true`.
 - `limit`: počet nošení do koše. Nepovinné, výchozí hodnoty: triko 1, mikina 4, kalhoty 8, bunda 30, boty se neperou.
 - `zehleni`: `ne`, `nizka`, `stredni` nebo `vysoka`. `skupina`: `svetle` nebo `tmave`.
+
+4. `node tools/test.mjs` zkontroluje typy, barvy a jedinečné kódy. Pak commit a push ve složce `data/`.
+
+Teď jsou v soukromém repu ukázková data (`"ukazka": true`, obrázky v `img/ukazka/`). Ukázkový deník se smaže sám při prvním ostrém zápisu ze šatny.
+Testy logiky běží na kopii ukázkového šatníku v `tools/ukazka/`.
 
 ## Trendy a vkus z Pinterestu
 
@@ -39,9 +61,9 @@ Teď jsou v repu ukázková data (`"ukazka": true`, obrázky v `img/ukazka/`). U
   "popis": "Jeden růžový kus a kolem něj klid…", "musi": ["ruzova"], "kusy": { "mikina": ["ruzova", "seda"], "kalhoty": ["bezova", "denim"] } }
 ```
 
-Při stejné shodě vyhrává trend, který je v seznamu dřív, takže konkrétní trendy jsou nahoře a obecné stálice dole. Kontrolu barev a typů dělá `node tools/test.mjs`.
+Při stejné shodě vyhrává trend, který je v seznamu dřív, takže konkrétní trendy jsou nahoře a obecné stálice dole.
 
-Vlastní vkus: uložené piny (fotky outfitů, které se ti líbí) dej do složky `PINTEREST/`. Ta je v `.gitignore`, protože jsou to cizí fotky a do veřejného repa nepatří.
+Vlastní vkus: uložené piny (fotky outfitů, které se ti líbí) dej do složky `PINTEREST/`. Ta je v `.gitignore`, protože jsou to cizí fotky.
 Claude z nich vyčte barvy po kusech a zapíše je do `styl.json → looky` ve stejném tvaru, jen s jednou barvou na typ.
 Piny mají při stejné shodě přednost před trendy. Šatna ukáže, co z pinů ve skříni chybí a na které trendy nic nemáš.
 
@@ -57,17 +79,30 @@ Piny mají při stejné shodě přednost před trendy. Šatna ukáže, co z pin�
 
 ## Zprovoznění
 
-1. **GitHub Pages:** repo → Settings → Pages → Source: *Deploy from a branch*, větev `main`, složka `/ (root)`.
-2. **Doména:** v DNS u `shotbylaro.eu` přidej záznam `CNAME outfit → shotbylaro.github.io`. Potom v Settings → Pages vyplň Custom domain `outfit.shotbylaro.eu` a zapni Enforce HTTPS.
+1. **Soukromé repo:** GitHub → New repository → název `cloth-data`, *Private*, bez README. Potom `git -C data push -u origin main` (nebo to řekni Claudovi).
+2. **Token pro šatnu a kalendář:** GitHub → Settings → Developer settings → Fine-grained tokens → Generate.
+   Repository access: *Only select repositories* → `cloth` a `cloth-data`. Permissions: *Contents: Read and write*.
+   Vlož ho v šatně a ulož si ho do správce hesel.
+3. **Token pro web:** další fine-grained token, jen repo `cloth-data`, *Contents: Read-only*.
+   V repu `cloth` → Settings → Secrets and variables → Actions → New repository secret, jméno `DATA_TOKEN`.
+4. **GitHub Pages:** `cloth` → Settings → Pages → Source: *GitHub Actions*.
+5. **Doména:** v DNS u `shotbylaro.eu` přidej záznam `CNAME outfit → shotbylaro.github.io`. Potom v Settings → Pages vyplň Custom domain `outfit.shotbylaro.eu` a zapni Enforce HTTPS.
    Vlastní doména je důležitá i kvůli bezpečnosti: na `shotbylaro.github.io` by token v localStorage viděly i ostatní tvoje Pages weby.
-3. **Token:** GitHub → Settings → Developer settings → Fine-grained tokens → Generate.
-   Repository access: *Only select repositories* → `cloth`. Permissions: *Contents: Read and write*. Token vlož v šatně do Nastavení.
+6. **Kalendář:** [script.google.com](https://script.google.com) → Nový projekt → vlož celý obsah `tools/kalendar.gs`.
+   - Nastavení projektu: časové pásmo *(GMT+01:00) Praha*. Vlastnosti skriptu: `GITHUB_TOKEN` = token z bodu 2.
+   - V editoru vyber funkci `nastav` a spusť ji. Povol přístup ke Kalendáři a k externím službám.
+   - Každý den ve 23 h vznikne v kalendáři „Šatna“ celodenní událost. V názvu jsou kódy kusů, v popisu počasí, tvoje poznámka, co bylo v ostatních kalendářích (čas, název, místo) a odkaz na ten den v šatně.
+   - Po půlnoci skript pustí nasazení webu, takže včerejší fit zmizí.
+
+Tokeny vyprší (nejpozději za rok). Šatna pak sama požádá o nový. Vyměň ho i v Apps Scriptu a `DATA_TOKEN` v Actions.
 
 ## Soukromí
 
+- Veřejně je jen obrázek dnešního fitu a datum. Fit je vidět hned po „Dnes nosím tohle“ (rozhodnutí z 1. 12. 2026), takže tě podle něj někdo může ten den poznat venku.
+- Karty, deník, poznámky, praní a fotky všech kusů jsou jen v soukromém repu. Šatna je bez tokenu zamčená.
 - Poloha se ukládá jen v prohlížeči (zaokrouhlená na ~1 km) a posílá se jen do Open-Meteo. V repu ani na webu není.
-- „Dnes nosím tohle“ čeká v prohlížeči. Do veřejného `denik.json` se zapíše až po 20:00 nebo při otevření šatny další den.
-  Záznam, který ještě čeká, je jen v tom prohlížeči, kde vznikl.
 - Fotky jdou do repa jen jako vyříznutá PNG bez metadat.
+- V kalendáři jsou kódy kusů, ne názvy. Názvy najdeš v šatně.
+- Historie veřejného repa obsahuje jen ukázková data z doby, kdy bylo všechno v něm.
 
 Počasí: [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).

@@ -1,6 +1,7 @@
 // Sdílená logika pro veřejnou stránku i šatnu. Při importu nesahá na DOM, takže jde testovat v Node.
 
-export const REPO = 'shotbylaro/cloth';
+export const REPO = 'shotbylaro/cloth'; // veřejné: jen kód webu
+export const DATA = 'shotbylaro/cloth-data'; // soukromé: karty kusů, deník, vkus a fotky
 export const HLAVA = 'img/roman-hlava.svg'; // až bude fotka hlavy, přepiš na img/roman-hlava.png
 
 // Pořadí klíčů = pořadí typů v UI. limit = kolikrát obléct, než jde kus do koše.
@@ -133,107 +134,6 @@ export function pocasiText(kod) {
   return ['⛈', 'bouřka'];
 }
 
-const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-export const podleDne = (pole, datum) => pole[hash(datum) % pole.length];
-
-const OBECNE = [
-  'Outfit schválen komisí pro dobrý vkus (Roman, jednomyslně).',
-  'Algoritmus navrhl, Roman poslechl.',
-  'Při tvorbě tohoto outfitu nebyla zraněna žádná ponožka.',
-  'Módní policie byla informována. Zatím bez zásahu.',
-  'Nic extra, nic hrozného. Prostě Roman.',
-];
-
-// Vtipný komentář ke dni. dny = celý deník seřazený podle data.
-export function komentar(den, mapa, dny) {
-  const { t, dest } = den.pocasi ?? {};
-  const kusy = den.kusy.map(id => mapa[id]).filter(Boolean);
-  const ma = typ => kusy.find(k => k.typ === typ);
-  const k = [];
-  const i = dny.findIndex(d => d.datum === den.datum);
-  for (const kus of kusy) {
-    if (kus.typ === 'boty') continue;
-    let n = 1;
-    while (i - n >= 0 && dny[i - n].kusy.includes(kus.id)) n++;
-    if (n >= 3) k.push(`${kus.nazev} už ${n}. den v řadě. Tohle už není outfit, to je vztah.`);
-  }
-  if (t < 0) k.push('Pod nulou. Roman se obléká jako cibule: ve vrstvách a se slzami v očích.');
-  else if (t < 5) k.push(ma('bunda') ? 'Bunda vytažena, důstojnost zachována.' : 'Pod pět stupňů a bez bundy. Buď otužilec, nebo zapomněl.');
-  if (dest) k.push('Prší. Outfit to přežije, účes možná ne.');
-  if (t > 25) k.push('Vedro. Triko a modlitba.');
-  const kalhoty = ma('kalhoty');
-  if (kalhoty && kalhoty.pocasi.min >= 15 && t < 18) k.push(`Kraťasy při ${t} °C. Odvaha, nebo došly kalhoty?`);
-  if (kusy.length >= 3 && kusy.every(x => x.barva === 'cerna')) k.push('Celý v černém. Buď smutek, nebo kreativní ředitel.');
-  const vyrazny = kusy.find(x => !NEUTRALNI.includes(x.barva));
-  if (vyrazny) k.push(`${vyrazny.nazev}. Dneska se Roman nebojí být vidět.`);
-  if (t >= 5 && t <= 15 && ma('mikina')) k.push(`Typické mikinové počasí. ${ma('mikina').nazev} má dneska směnu.`);
-  return podleDne(k.length ? k : OBECNE, den.datum);
-}
-
-export const kusu = n => (n === 1 ? 'kus' : n >= 2 && n <= 4 ? 'kusy' : 'kusů');
-const pomnozne = k => ['kalhoty', 'boty'].includes(k.typ); // džíny, kraťasy, boty: „jsou“, ne „je“
-
-// Čísla pro sekci statistik. Měsíc = aktuální, nebo poslední, ve kterém je záznam.
-export function statistiky(dny, mapa, obleceni, dnesek = dnes()) {
-  const pocty = seznam => {
-    const p = {};
-    for (const d of seznam) for (const id of d.kusy) if (mapa[id]) p[id] = (p[id] ?? 0) + 1;
-    return p;
-  };
-  let mesic = dnesek.slice(0, 7);
-  if (dny.length && !dny.some(d => d.datum.startsWith(mesic))) mesic = dny.at(-1).datum.slice(0, 7);
-  const top = Object.entries(pocty(dny.filter(d => d.datum.startsWith(mesic))))
-    .map(([id, n]) => ({ kus: mapa[id], n })).filter(x => x.kus.typ !== 'boty').sort((a, b) => b.n - a.n);
-  const pb = {};
-  for (const d of dny) for (const id of d.kusy) if (mapa[id]) pb[mapa[id].barva] = (pb[mapa[id].barva] ?? 0) + 1;
-  const barvy = Object.entries(pb).sort((a, b) => b[1] - a[1])
-    .map(([barva, n]) => ({ barva, n, hex: obleceni.find(k => k.barva === barva)?.barvaHex ?? BARVA_HEX[barva] ?? '#999' }));
-  const zima = dny.filter(d => d.pocasi).reduce((a, d) => (!a || d.pocasi.t < a.pocasi.t ? d : a), null);
-  const od30 = dnes(new Date(new Date(`${dnesek}T12:00`) - 30 * 864e5));
-  const p30 = pocty(dny.filter(d => d.datum >= od30));
-  const nuda = obleceni.filter(k => k.typ !== 'boty').map(k => ({ kus: k, n: p30[k.id] ?? 0 })).sort((a, b) => a.n - b.n)[0] ?? null;
-  let serie = null;
-  for (const k of obleceni) {
-    if (k.typ === 'boty') continue;
-    let n = 0;
-    for (const d of dny) {
-      n = d.kusy.includes(k.id) ? n + 1 : 0;
-      if (n > (serie?.n ?? 1)) serie = { kus: k, n, datum: d.datum };
-    }
-  }
-  const vrstvy = dny.reduce((a, d) => (!a || d.kusy.length > a.kusy.length ? d : a), null);
-  const nazevMesice = new Date(`${mesic}-15T12:00`).toLocaleDateString('cs-CZ', { month: 'long' });
-  return { mesic, nazevMesice, top, barvy, zima, nuda, serie, vrstvy, pocetDni: dny.length };
-}
-
-// Bulvární titulek ke dni. Bere první věc, která stojí za zprávu.
-export function titulek(den, mapa, dny) {
-  const i = dny.findIndex(d => d.datum === den.datum);
-  const pred = dny.slice(0, Math.max(i, 0));
-  const kusy = den.kusy.map(id => mapa[id]).filter(Boolean);
-  const { t, dest } = den.pocasi ?? {};
-  const ma = typ => kusy.find(k => k.typ === typ);
-  for (const k of kusy) {
-    if (k.typ === 'boty') continue;
-    let n = 1;
-    while (i - n >= 0 && dny[i - n].kusy.includes(k.id)) n++;
-    if (n >= 3) return { kicker: 'Šok', text: `${k.nazev} útočí už ${n}. den v řadě!` };
-  }
-  const novy = pred.length && kusy.find(k => k.typ !== 'boty' && !pred.some(d => d.kusy.includes(k.id)));
-  if (novy) return { kicker: 'Premiéra', text: `Poprvé v historii: ${novy.nazev}!` };
-  const navrat = kusy.find(k => {
-    const posl = pred.findLast(d => d.kusy.includes(k.id));
-    return posl && (new Date(den.datum) - new Date(posl.datum)) / 864e5 >= 10;
-  });
-  if (navrat) return { kicker: 'Velký návrat', text: `${navrat.nazev} ${pomnozne(navrat) ? 'jsou' : 'je'} zpět!` };
-  if (t < 0) return { kicker: 'Mrazivé odhalení', text: `${t} °C a ${ma('bunda')?.nazev.toLowerCase() ?? 'žádná bunda'}!` };
-  if (dest) return { kicker: 'Počasí', text: ma('boty') ? `Prší! ${ma('boty').nazev} to vydrží?` : 'Prší a Roman je bos!' };
-  if (kusy.length >= 3 && kusy.every(k => k.barva === 'cerna')) return { kicker: 'Záhada', text: 'Roman celý v černém. Co skrývá?' };
-  const vyrazny = kusy.find(k => !NEUTRALNI.includes(k.barva));
-  if (vyrazny) return { kicker: 'Barevná bomba', text: `${vyrazny.nazev}! Roman se přestal bát barev` };
-  return { kicker: 'Exkluzivně', text: podleDne(['Odhaleno: tohle měl Roman na sobě', 'Módní policie mlčí', 'Roman oblečen, svědci potvrzují'], den.datum) };
-}
-
 // Ikony počasí místo emoji: tah currentColor, 32×32.
 const MRAK = 'M9 22h14a5 5 0 0 0 .6-9.96A7.5 7.5 0 0 0 9.2 10.1 6 6 0 0 0 9 22z';
 export function ikonaPocasi(kod) {
@@ -269,9 +169,9 @@ export function coChybi(outfit, barvy = [], zamcene = {}) {
   ].filter(Boolean).join(' ');
 }
 
-// Kusy outfitu vedle sebe v pořadí TYPY (HTML), ať je vidět i to, co je pod bundou.
+// Kusy outfitu vedle sebe v pořadí TYPY (HTML), ať je vidět i to, co je pod bundou. Kód kusu je ten z kalendáře.
 export const rozlozeno = outfit => `<ul class="rozlozeno">${Object.keys(TYPY).map(typ => outfit[typ]).filter(Boolean)
-  .map(k => `<li><img src="${k.obrazek}" alt=""><span>${k.nazev}</span></li>`).join('')}</ul>`;
+  .map(k => `<li><img src="${k.obrazek}" alt=""><span>${k.kod ? `<b>${k.kod}</b> ` : ''}${k.nazev}</span></li>`).join('')}</ul>`;
 
 // Přepínací čip s barvou. data-k je klíč, podle kterého prekresli() vrátí fokus.
 export const cip = (barva, vybrano) =>
@@ -286,17 +186,16 @@ export function prekresli(el, html) {
   if (k) el.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus();
 }
 
+// Kus na postavě. Veřejná stránka kusy nepojmenovává, tak má obrázek prázdný alt.
 export function obrazek(k) {
   const img = new Image();
   img.src = k.obrazek;
-  img.alt = k.nazev;
+  img.alt = k.nazev ?? '';
   img.className = 'vrstva';
-  img.draggable = false;
-  img.dataset.id = k.id;
-  img.dataset.typ = k.typ;
   return img;
 }
 
+// kusy: [{ typ, obrazek, nazev? }]
 export function postava(kusy) {
   const el = document.createElement('div');
   el.className = 'postava';

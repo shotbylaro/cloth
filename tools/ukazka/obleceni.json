@@ -1,0 +1,32 @@
+[
+  { "id": "triko-bile", "kod": "TR1", "typ": "triko", "nazev": "Bílé triko", "barva": "bila", "barvaHex": "#f4f2ec", "material": "100 % bavlna", "obrazek": "img/ukazka/triko-bile.svg", "ukazka": true,
+    "prani": { "teplota": 60, "susicka": true, "zehleni": "stredni", "narub": false, "skupina": "svetle" }, "pocasi": { "min": -30, "max": 40, "dest": true } },
+  { "id": "triko-cerne", "kod": "TR2", "typ": "triko", "nazev": "Černé triko", "barva": "cerna", "barvaHex": "#1f1f22", "material": "100 % bavlna", "obrazek": "img/ukazka/triko-cerne.svg", "ukazka": true,
+    "prani": { "teplota": 40, "susicka": true, "zehleni": "stredni", "narub": true, "skupina": "tmave" }, "pocasi": { "min": -30, "max": 40, "dest": true } },
+  { "id": "triko-zlute", "kod": "TR3", "typ": "triko", "nazev": "Žluté triko", "barva": "zluta", "barvaHex": "#ffd21f", "material": "95 % bavlna, 5 % elastan", "obrazek": "img/ukazka/triko-zlute.svg", "ukazka": true,
+    "prani": { "teplota": 30, "susicka": false, "zehleni": "nizka", "narub": true, "skupina": "svetle" }, "pocasi": { "min": -30, "max": 40, "dest": true } },
+
+  { "id": "mikina-seda", "kod": "MI1", "typ": "mikina", "nazev": "Šedá mikina", "barva": "seda", "barvaHex": "#9a9ca3", "material": "80 % bavlna, 20 % polyester", "obrazek": "img/ukazka/mikina-seda.svg", "ukazka": true,
+    "prani": { "teplota": 40, "susicka": false, "zehleni": "ne", "narub": true, "skupina": "tmave" }, "pocasi": { "min": -30, "max": 20, "dest": true }, "limit": 4 },
+  { "id": "mikina-cerna", "kod": "MI2", "typ": "mikina", "nazev": "Černá mikina", "barva": "cerna", "barvaHex": "#26262a", "material": "100 % bavlna", "obrazek": "img/ukazka/mikina-cerna.svg", "ukazka": true,
+    "prani": { "teplota": 30, "susicka": false, "zehleni": "ne", "narub": true, "skupina": "tmave" }, "pocasi": { "min": -30, "max": 20, "dest": true }, "limit": 4 },
+  { "id": "mikina-ruzova", "kod": "MI3", "typ": "mikina", "nazev": "Růžová mikina", "barva": "ruzova", "barvaHex": "#ff7eb6", "material": "70 % bavlna, 30 % polyester", "obrazek": "img/ukazka/mikina-ruzova.svg", "ukazka": true,
+    "prani": { "teplota": 30, "susicka": false, "zehleni": "ne", "narub": true, "skupina": "svetle" }, "pocasi": { "min": 0, "max": 20, "dest": true }, "limit": 3 },
+
+  { "id": "bunda-zimni", "kod": "BU1", "typ": "bunda", "nazev": "Zimní bunda", "barva": "tmave-modra", "barvaHex": "#2b2f3a", "material": "100 % polyamid, péřová výplň", "obrazek": "img/ukazka/bunda-zimni.svg", "ukazka": true,
+    "prani": { "teplota": 30, "susicka": true, "zehleni": "ne", "narub": false, "skupina": "tmave" }, "pocasi": { "min": -30, "max": 8, "dest": true } },
+  { "id": "bunda-dzinova", "kod": "BU2", "typ": "bunda", "nazev": "Džínová bunda", "barva": "denim", "barvaHex": "#4f7fb8", "material": "100 % bavlna (denim)", "obrazek": "img/ukazka/bunda-dzinova.svg", "ukazka": true,
+    "prani": { "teplota": 30, "susicka": false, "zehleni": "stredni", "narub": true, "skupina": "tmave" }, "pocasi": { "min": 5, "max": 18, "dest": false } },
+
+  { "id": "kalhoty-dziny", "kod": "KA1", "typ": "kalhoty", "nazev": "Modré džíny", "barva": "denim", "barvaHex": "#3d5f8f", "material": "98 % bavlna, 2 % elastan", "obrazek": "img/ukazka/kalhoty-dziny.svg", "ukazka": true,
+    "prani": { "teplota": 30, "susicka": false, "zehleni": "stredni", "narub": true, "skupina": "tmave" }, "pocasi": { "min": -30, "max": 24, "dest": true }, "limit": 8 },
+  { "id": "kalhoty-cerne", "kod": "KA2", "typ": "kalhoty", "nazev": "Černé kalhoty", "barva": "cerna", "barvaHex": "#2a2a2e", "material": "65 % polyester, 35 % viskóza", "obrazek": "img/ukazka/kalhoty-cerne.svg", "ukazka": true,
+    "prani": { "teplota": 40, "susicka": false, "zehleni": "nizka", "narub": true, "skupina": "tmave" }, "pocasi": { "min": -30, "max": 22, "dest": true }, "limit": 6 },
+  { "id": "kratasy-bezove", "kod": "KA3", "typ": "kalhoty", "nazev": "Béžové kraťasy", "barva": "bezova", "barvaHex": "#d9c4a0", "material": "100 % bavlna", "obrazek": "img/ukazka/kratasy-bezove.svg", "ukazka": true,
+    "prani": { "teplota": 40, "susicka": true, "zehleni": "stredni", "narub": false, "skupina": "svetle" }, "pocasi": { "min": 20, "max": 40, "dest": false }, "limit": 3 },
+
+  { "id": "boty-bile", "kod": "BO1", "typ": "boty", "nazev": "Bílé tenisky", "barva": "bila", "barvaHex": "#f2f2f2", "material": "kůže", "obrazek": "img/ukazka/boty-bile.svg", "ukazka": true,
+    "prani": null, "pocasi": { "min": 5, "max": 40, "dest": false } },
+  { "id": "boty-cerne", "kod": "BO2", "typ": "boty", "nazev": "Černé boty", "barva": "cerna", "barvaHex": "#222222", "material": "kůže, gumová podrážka", "obrazek": "img/ukazka/boty-cerne.svg", "ukazka": true,
+    "prani": null, "pocasi": { "min": -30, "max": 28, "dest": true } }
+]

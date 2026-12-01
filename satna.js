@@ -1,8 +1,8 @@
-import { REPO, TYPY, PRACKA_KG, BARVY, BARVA_HEX, nactiJSON, postava, pocasiText, ikonaPocasi, dnes, navrhy, barvyNaDnes, davky, noseno, limit,
-  jeSpinavy, nejlepsiLook, trendKarta, coChybi, rozlozeno, cip, prekresli } from './shared.js';
+import { REPO, DATA, TYPY, PRACKA_KG, BARVY, BARVA_HEX, nactiJSON, postava, pocasiText, ikonaPocasi, dnes, navrhy, barvyNaDnes, davky, noseno,
+  limit, jeSpinavy, nejlepsiLook, trendKarta, coChybi, rozlozeno, cip, prekresli } from './shared.js';
 
 const $ = id => document.getElementById(id);
-// localStorage: token, poloha {lat, lon}, cekajici [den] – nic z toho neodchází do repa
+// localStorage: token a poloha {lat, lon}. Nic z toho neodchází do repa.
 const ls = {
   get: k => JSON.parse(localStorage.getItem(`satna.${k}`) ?? 'null'),
   set: (k, v) => (v == null ? localStorage.removeItem(`satna.${k}`) : localStorage.setItem(`satna.${k}`, JSON.stringify(v))),
@@ -14,29 +14,48 @@ const hlaska = text => {
 };
 const chyba = e => hlaska(`⚠️ ${e.message}`);
 const fmt = d => new Date(`${d}T12:00`).toLocaleDateString('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric' });
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const ZEHLENI = { nizka: 'žehlit na •', stredni: 'žehlit na ••', vysoka: 'žehlit na •••' };
 
-// ---------- GitHub API (zápis denik.json) ----------
-const API = `https://api.github.com/repos/${REPO}/contents/denik.json`;
-const hlavicky = () => ({ Authorization: `Bearer ${ls.get('token')}`, Accept: 'application/vnd.github+json' });
+// ---------- GitHub API ----------
+// Karty, deník, vkus i fotky jsou v soukromém repu DATA a šatna je čte i zapisuje tokenem.
+// Bez tokenu na localhostu čte složku data/ (klon soukromého repa), ať jde šatna zkoušet. Zapisovat pak nejde.
+const LOKALNE = ['localhost', '127.0.0.1'].includes(location.hostname) && !ls.get('token');
+const api = (repo, cesta) => `https://api.github.com/repos/${repo}/${cesta}`;
+const hlavicky = (accept = 'application/vnd.github+json') =>
+  ({ Authorization: `Bearer ${ls.get('token')}`, Accept: accept, 'Content-Type': 'application/json' });
 const z64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
 const do64 = s => { let b = ''; for (const x of new TextEncoder().encode(s)) b += String.fromCharCode(x); return btoa(b); };
+class Zamceno extends Error {} // token chybí, vypršel nebo nemá přístup k repu
 
-async function stahni() {
-  const r = await fetch(API, { headers: hlavicky(), cache: 'no-store' });
-  if (!r.ok) throw new Error(`GitHub ${r.status}${r.status === 401 ? ': špatný token' : ''}`);
+async function stahni(soubor) {
+  if (LOKALNE) return { data: await nactiJSON(`data/${soubor}`), sha: null };
+  const r = await fetch(api(DATA, `contents/${soubor}`), { headers: hlavicky(), cache: 'no-store' });
+  if ([401, 403, 404].includes(r.status)) throw new Zamceno(`GitHub ${r.status}`); // k soukromému repu bez přístupu vrací 404
+  if (!r.ok) throw new Error(`GitHub ${r.status}`);
   const j = await r.json();
   return { data: JSON.parse(z64(j.content)), sha: j.sha };
 }
 
+// Fotky kusů jsou soukromé, takže se stahují s tokenem a ukazují přes blob URL.
+async function nactiObrazky(kusy) {
+  await Promise.all(kusy.map(async k => {
+    if (LOKALNE) return (k.obrazek = `data/${k.obrazek}`);
+    const r = await fetch(api(DATA, `contents/${k.obrazek}`), { headers: hlavicky('application/vnd.github.raw+json') });
+    // svg se v <img> ukáže jen se správným typem, png pozná prohlížeč i bez něj
+    if (r.ok) k.obrazek = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: k.obrazek.endsWith('.svg') ? 'image/svg+xml' : 'image/png' }));
+  }));
+}
+
 // Stáhne čerstvý deník, upraví ho a zapíše. Při souběžném zápisu (409) to zkusí znovu.
 async function uprav(zmena, zprava) {
-  if (!ls.get('token')) throw new Error('Chybí GitHub token (Nastavení dole).');
+  if (!ls.get('token')) throw new Error('Bez tokenu se nic nezapíše.');
   for (let pokus = 0; pokus < 3; pokus++) {
-    const { data, sha } = await stahni();
+    const { data, sha } = await stahni('denik.json');
     if (data.ukazka) { data.dny = []; data.vyprano = {}; delete data.ukazka; } // první ostrý zápis smaže ukázková data
     zmena(data);
-    const r = await fetch(API, {
+    data.dny.sort((a, b) => a.datum.localeCompare(b.datum));
+    const r = await fetch(api(DATA, 'contents/denik.json'), {
       method: 'PUT',
       headers: hlavicky(),
       body: JSON.stringify({ message: zprava, content: do64(JSON.stringify(data, null, 1) + '\n'), sha }),
@@ -47,40 +66,10 @@ async function uprav(zmena, zprava) {
   throw new Error('GitHub: souběžný zápis, zkus to znovu.');
 }
 
-// ---------- stav ----------
-const obleceni = await nactiJSON('obleceni.json').catch(e => (chyba(e), []));
-const mapa = Object.fromEntries(obleceni.map(k => [k.id, k]));
-const styl = await nactiJSON('styl.json').catch(() => ({}));
-const piny = styl.looky ?? []; // looky z vlastních pinů
-const looky = [...piny, ...(styl.trendy ?? [])]; // při stejné shodě mají přednost vlastní piny
-let denik = { dny: [], vyprano: {} };
-let pocasi = null;
-let outfit = {};
-const zamcene = {};
-let barvy = []; // barvy, na které mám dnes chuť
-let nabidka = [], poradi = -1; // seřazené návrhy, po kterých jde „Znovu“
-const NAHRADNI = { t: 10, dest: false };
-const klic = o => Object.keys(TYPY).map(t => o[t]?.id ?? '').join();
-
-// Záznam „dnes nosím“ čeká v prohlížeči a do veřejného repa jde až ve 20:00 nebo další den.
-const cekajici = () => ls.get('cekajici') ?? [];
-const muzeVen = d => d.datum < dnes() || new Date().getHours() >= 20;
-const vse = () => {
-  const c = cekajici();
-  const dny = [...denik.dny.filter(d => !c.some(x => x.datum === d.datum)), ...c];
-  return { ...denik, dny: dny.sort((a, b) => a.datum.localeCompare(b.datum)) };
-};
-
-async function zverejni(hned = false) {
-  const fronta = cekajici().filter(d => hned || muzeVen(d));
-  if (!fronta.length || !ls.get('token')) return;
-  denik = await uprav(data => {
-    data.dny = data.dny.filter(d => !fronta.some(f => f.datum === d.datum)).concat(fronta)
-      .sort((a, b) => a.datum.localeCompare(b.datum));
-  }, `deník: ${fronta.map(d => d.datum).join(', ')}`);
-  ls.set('cekajici', cekajici().filter(d => !fronta.some(f => f.datum === d.datum)));
-  hlaska('Zveřejněno na webu ✔');
-  vykresli();
+// Spustí nasazení webu (GitHub Actions v repu cloth). To si ze soukromého repa vezme jen dnešní fit.
+async function zverejni() {
+  const r = await fetch(api(REPO, 'dispatches'), { method: 'POST', headers: hlavicky(), body: JSON.stringify({ event_type: 'web' }) });
+  if (!r.ok) throw new Error(`V deníku to je, ale web se nespustil (GitHub ${r.status}). Token potřebuje přístup i k repu cloth.`);
 }
 
 async function vyprano(kusy) {
@@ -91,6 +80,20 @@ async function vyprano(kusy) {
   hlaska('Čisťoučké ✨');
   vykresli();
 }
+
+// ---------- stav ----------
+let obleceni = [], mapa = {}, styl = {};
+let piny = []; // looky z vlastních pinů
+let looky = []; // při stejné shodě mají přednost vlastní piny
+let denik = { dny: [], vyprano: {} };
+let pocasi = null;
+let outfit = {};
+const zamcene = {};
+let barvy = []; // barvy, na které mám dnes chuť
+let nabidka = [], poradi = -1; // seřazené návrhy, po kterých jde „Znovu“
+const NAHRADNI = { t: 10, dest: false };
+const klic = o => Object.keys(TYPY).map(t => o[t]?.id ?? '').join();
+const outfitDne = d => Object.fromEntries(d.kusy.map(id => mapa[id]).filter(Boolean).map(k => [k.typ, k]));
 
 // ---------- počasí (Open-Meteo, bez klíče) ----------
 async function nactiPocasi() {
@@ -127,7 +130,7 @@ function vylosuj() {
 }
 // Po ruční změně se návrhy přepočítají se zámky, ale ukázaný outfit zůstane.
 function prepocitej() {
-  nabidka = navrhy(obleceni, vse(), pocasi ?? NAHRADNI, { zamcene, looky, barvy });
+  nabidka = navrhy(obleceni, denik, pocasi ?? NAHRADNI, { zamcene, looky, barvy });
   poradi = -1;
 }
 
@@ -156,9 +159,8 @@ function vykresliVkus() {
 }
 
 function vykresliPicker() {
-  const d = vse();
   $('picker-postava').replaceChildren(postava(Object.values(outfit)));
-  prekresli($('cipy'), [...new Set([...barvyNaDnes(obleceni, d, pocasi ?? NAHRADNI), ...barvy])].map(b => cip(b, barvy.includes(b))).join(''));
+  prekresli($('cipy'), [...new Set([...barvyNaDnes(obleceni, denik, pocasi ?? NAHRADNI), ...barvy])].map(b => cip(b, barvy.includes(b))).join(''));
   $('trend').innerHTML = trendKarta(nejlepsiLook(outfit, looky), 'Nic z trendů. Zkus Znovu nebo jinou barvu.');
   $('kusy').innerHTML = rozlozeno(outfit);
   $('chybi').textContent = coChybi(outfit, barvy, zamcene);
@@ -169,7 +171,7 @@ function vykresliPicker() {
     const sel = document.createElement('select');
     sel.setAttribute('aria-label', TYPY[typ].nazev);
     sel.innerHTML = '<option value="">— nic —</option>' + obleceni.filter(k => k.typ === typ).map(k =>
-      `<option value="${k.id}"${outfit[typ]?.id === k.id ? ' selected' : ''}>${k.nazev}${jeSpinavy(k, d) ? ' (v koši)' : ''}</option>`).join('');
+      `<option value="${k.id}"${outfit[typ]?.id === k.id ? ' selected' : ''}>${k.nazev}${jeSpinavy(k, denik) ? ' (v koši)' : ''}</option>`).join('');
     sel.onchange = () => { outfit[typ] = zamcene[typ] = mapa[sel.value] ?? null; prepocitej(); vykresliPicker(); };
     const b = document.createElement('button');
     b.className = 'zamek';
@@ -182,18 +184,11 @@ function vykresliPicker() {
   }));
 }
 
-function vykresliStav() {
-  const c = cekajici().map(d => fmt(d.datum)).join(', ');
-  $('stav').textContent = !c ? '' : ls.get('token')
-    ? `⏳ Čeká na zveřejnění: ${c}. Na web to půjde ve 20:00 nebo při dalším otevření šatny.`
-    : `⏳ Zapsáno jen v tomhle prohlížeči (${c}). Bez tokenu se to na web nedostane.`;
-}
-
 const poznamky = ({ prani: p }) =>
   [p.narub && 'naruby', p.susicka ? 'sušička OK' : 'nesušit v sušičce', ZEHLENI[p.zehleni]].filter(Boolean).join(', ');
 
 function vykresliKos() {
-  const seznam = davky(obleceni, vse());
+  const seznam = davky(obleceni, denik);
   if (!seznam.length) { $('kos').innerHTML = '<p>Koš je prázdný. Zázrak.</p>'; return; }
   $('kos').replaceChildren(...seznam.map(dv => {
     const svetle = dv.skupina === 'svetle';
@@ -213,23 +208,21 @@ function vykresliKos() {
   }), Object.assign(document.createElement('p'), { textContent: 'Věci na 60 °C klidně přihoď do 40 °C pračky.' }));
 }
 
+// Celá historie od nejnovějšího dne. id="d-YYYY-MM-DD" je cíl odkazu z přehledu v kalendáři.
 function vykresliDenik() {
-  const c = cekajici();
-  const dny = vse().dny.slice(-14).reverse();
-  $('denik').innerHTML = dny.length ? dny.map(d => `<li><b>${fmt(d.datum)}</b>${c.some(x => x.datum === d.datum) ? ' <span class="cekani">čeká</span>' : ''}<br>
-    ${d.kusy.map(id => mapa[id]?.nazev ?? id).join(', ')}</li>`).join('') : '<li>Zatím prázdný.</li>';
+  $('denik').innerHTML = denik.dny.length ? [...denik.dny].reverse().map(d => `<li id="d-${d.datum}"><b>${fmt(d.datum)}</b>
+    ${d.poznamka ? `<p>${esc(d.poznamka)}</p>` : ''}${rozlozeno(outfitDne(d))}</li>`).join('') : '<li>Zatím prázdný.</li>';
 }
 
 function vykresliSatnik() {
-  const d = vse();
   $('satnik').innerHTML = obleceni.map(k => {
     const l = limit(k);
-    const stav = l == null ? 'nepere se' : jeSpinavy(k, d) ? '<span class="v-kosi">v koši</span>' : `${noseno(k, d)}/${l}× od praní`;
-    return `<li><img src="${k.obrazek}" alt=""><span>${k.nazev}</span><small>${stav}</small></li>`;
+    const stav = l == null ? 'nepere se' : jeSpinavy(k, denik) ? '<span class="v-kosi">v koši</span>' : `${noseno(k, denik)}/${l}× od praní`;
+    return `<li><img src="${k.obrazek}" alt=""><span>${k.kod ? `<b>${k.kod}</b> ` : ''}${k.nazev}</span><small>${stav}</small></li>`;
   }).join('');
 }
 
-const vykresli = () => { vykresliStav(); vykresliKos(); vykresliDenik(); vykresliSatnik(); };
+const vykresli = () => { vykresliKos(); vykresliDenik(); vykresliSatnik(); };
 
 // ---------- ovládání ----------
 $('b-znovu').onclick = () => {
@@ -246,15 +239,33 @@ $('cipy').addEventListener('click', e => {
   barvy = barvy.includes(b.dataset.k) ? barvy.filter(x => x !== b.dataset.k) : [...barvy, b.dataset.k];
   vylosuj();
 });
-$('b-nosim').onclick = () => {
+// Zapíše dnešek do soukromého deníku a hned pustí nasazení webu. Poznámka ke dni zůstane.
+$('b-nosim').onclick = async () => {
   const kusy = Object.values(outfit).filter(Boolean).map(k => k.id);
   if (!kusy.length) return hlaska('Nahatý ven nepůjdeš.');
-  ls.set('cekajici', [...cekajici().filter(d => d.datum !== dnes()), { datum: dnes(), kusy, pocasi }]);
-  hlaska('Zapsáno ✔');
-  vykresli();
-  zverejni().catch(chyba);
+  try {
+    denik = await uprav(data => {
+      const den = data.dny.find(d => d.datum === dnes());
+      data.dny = [...data.dny.filter(d => d.datum !== dnes()), { ...den, datum: dnes(), kusy, pocasi }];
+    }, `deník: ${dnes()}`);
+    vykresli();
+    await zverejni();
+    hlaska('Zapsáno. Na webu to bude asi za minutu ✔');
+  } catch (e) { chyba(e); }
 };
-$('b-zverejnit').onclick = () => zverejni(true).catch(chyba);
+$('f-poznamka').onsubmit = async e => {
+  e.preventDefault();
+  const text = $('poznamka').value.trim();
+  try {
+    denik = await uprav(data => {
+      const den = data.dny.find(d => d.datum === dnes());
+      if (den) den.poznamka = text || undefined; // prázdná poznámka se smaže
+      else if (text) data.dny.push({ datum: dnes(), kusy: [], poznamka: text });
+    }, `deník: poznámka ${dnes()}`);
+    hlaska('Poznámka uložená ✔');
+    vykresliDenik();
+  } catch (err) { chyba(err); }
+};
 
 async function ulozPolohu(lat, lon) {
   ls.set('poloha', { lat: +lat.toFixed(2), lon: +lon.toFixed(2) }); // ~1 km přesnost na počasí stačí
@@ -274,34 +285,48 @@ $('b-poloha-ulozit').onclick = () => {
 };
 $('poloha-stav').textContent = ls.get('poloha') ? 'Poloha uložená ✓' : 'Poloha není nastavená.';
 
-$('b-token').onclick = async () => {
-  const t = $('token').value.trim();
-  if (!t) return;
-  ls.set('token', t);
-  $('token').value = '';
-  try {
-    denik = (await stahni()).data;
-    $('token-stav').textContent = 'Token funguje ✓';
-    vykresli();
-    await zverejni();
-  } catch (e) {
-    $('token-stav').textContent = `Token nefunguje: ${e.message}`;
-  }
+// ---------- zámek ----------
+function zamkni(text = '') {
+  $('obsah').hidden = true;
+  $('prihlaseni').hidden = false;
+  $('token-stav').textContent = text;
+  $('token').focus();
+}
+$('f-prihlaseni').onsubmit = e => {
+  e.preventDefault();
+  ls.set('token', $('token').value.trim());
+  otevri().catch(chyba);
 };
-$('b-token-smazat').onclick = () => { ls.set('token', null); $('token-stav').textContent = 'Token smazán.'; vykresliStav(); };
-$('token-stav').textContent = ls.get('token') ? 'Token uložený ✓' : 'Token chybí, bez něj se nic nezapíše.';
+$('b-zamknout').onclick = () => { ls.set('token', null); location.reload(); };
+
+async function otevri() {
+  try {
+    const [o, d, s] = await Promise.all([stahni('obleceni.json'), stahni('denik.json'), stahni('styl.json').catch(() => ({ data: {} }))]);
+    obleceni = o.data;
+    denik = d.data;
+    styl = s.data;
+  } catch (e) {
+    if (!(e instanceof Zamceno)) throw e;
+    ls.set('token', null);
+    return zamkni(`Token nesedí, vypršel, nebo nemá přístup k repu ${DATA} (${e.message}).`);
+  }
+  mapa = Object.fromEntries(obleceni.map(k => [k.id, k]));
+  piny = styl.looky ?? [];
+  looky = [...piny, ...(styl.trendy ?? [])];
+  await nactiObrazky(obleceni);
+  $('prihlaseni').hidden = true;
+  $('obsah').hidden = false;
+  $('poznamka').value = denik.dny.find(d => d.datum === dnes())?.poznamka ?? '';
+  pocasi = await nactiPocasi().catch(e => (chyba(e), null));
+  vykresliPocasi();
+  vylosuj();
+  vykresli();
+  vykresliVkus();
+  // den z odkazu v kalendáři (:target na prvek vložený až po načtení nesedí, proto třída)
+  const cil = location.hash && document.getElementById(location.hash.slice(1));
+  if (cil) { cil.classList.add('cil'); cil.scrollIntoView(); }
+}
 
 // ---------- start ----------
-if (ls.get('token')) {
-  try { denik = (await stahni()).data; } catch (e) { chyba(e); denik = await nactiJSON('denik.json').catch(() => denik); }
-} else {
-  denik = await nactiJSON('denik.json').catch(e => (chyba(e), denik));
-}
-pocasi = await nactiPocasi().catch(e => (chyba(e), null));
-vykresliPocasi();
-vylosuj();
-vykresli();
-vykresliVkus();
-zverejni().catch(chyba);
-setInterval(() => zverejni().catch(chyba), 60_000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') zverejni().catch(chyba); });
+if (ls.get('token') || LOKALNE) otevri().catch(chyba);
+else zamkni();
