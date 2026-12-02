@@ -284,7 +284,7 @@ export function postava(kusy) {
     if (e.pointerType === 'mouse' || !vrstvy(...kde(e))) return;
     odkryj((+(el.dataset.odkryto ?? 0) + 1) % 3);
   });
-  // Klik na chodidla: přiblížená chodidla, pes je třikrát olízne a mlaskne. Zvuk je syntetizovaný (žádný soubor). ~2,4 s.
+  // Klik na chodidla: přiblížená chodidla, pes je třikrát olízne a mlaskne. Zvuk je syntetizovaný (žádný soubor). ~3,4 s.
   el.addEventListener('click', e => {
     const r = el.getBoundingClientRect();
     if ((e.clientY - r.top) / r.height < 0.88 || document.querySelector('.liz')) return;
@@ -293,13 +293,13 @@ export function postava(kusy) {
       <span class="liz-pes" aria-hidden="true">🐶</span>
       <svg class="liz-jazyk" viewBox="0 0 40 70" aria-hidden="true"><path d="M6 0 L34 0 L34 44 C34 62 26 68 20 68 C14 68 6 62 6 44 Z" fill="#ff6f91" stroke="#1d1d1f" stroke-width="2.5"/><path d="M20 8 L20 48" stroke="#c94f6d" stroke-width="2.5" stroke-linecap="round"/></svg>
       <span class="liz-pusa" aria-hidden="true">👄</span>
-      <span class="liz-text t1">slurp!</span><span class="liz-text t2">slurrp!</span><span class="liz-text t3">*mlask* ahh</span>
+      <span class="liz-text t1">slurp!</span><span class="liz-text t2">slurrp!</span><span class="liz-text t3" lang="en">why are you touching my toes?!</span>
     </div>`);
     zvukLizani();
     const ov = document.querySelector('.liz');
     const pryc = () => ov.remove();
     ov.addEventListener('click', pryc);
-    setTimeout(pryc, 2600);
+    setTimeout(pryc, 3400);
   });
   return el;
 }

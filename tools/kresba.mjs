@@ -124,9 +124,13 @@ export function kresba(karta) {
   }
   const tvar = TVARY[HORNI[k.strih]];
   if (!tvar) throw new Error(`${karta.id}: neznámý střih ${k.strih}`);
-  const kapuce = ['kapuce', 'kapuce-zip', 'bunda-kapuce'].includes(k.strih) ? `<path d="M64 32 C54 -6 146 -6 136 32 Z" fill="${dt}" ${OBRYS}/>` : '';
+  // Mikina a bunda mají nad sebou 50 jednotek navíc (viewBox od y −50), kapuce tam leží za hlavou jako v reálu.
+  const nahore = ['mikina', 'bunda'].includes(karta.typ) ? 50 : 0;
+  const kapuce = ['kapuce', 'kapuce-zip', 'bunda-kapuce'].includes(k.strih) && nahore
+    ? `<path d="M54 34 C40 8 54 -24 100 -26 C146 -24 160 8 146 34 Z" fill="${dt}" ${OBRYS}/>` + cara('M66 30 C58 8 70 -12 100 -14 C130 -12 142 8 134 30', '#000', 5, 0.18)
+    : ['kapuce', 'kapuce-zip', 'bunda-kapuce'].includes(k.strih) ? `<path d="M64 32 C54 -6 146 -6 136 32 Z" fill="${dt}" ${OBRYS}/>` : '';
   const manzety = tvar.manzety.map(([x1, y1, x2, y2]) => cara(`M${x1} ${y1} L${x2} ${y2}`, dt, 9)).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${-nahore} 200 ${200 + nahore}" width="200" height="${200 + nahore}">`
     + `<defs><clipPath id="o"><path d="${tvar.d}"/></clipPath></defs>${kapuce}<path d="${tvar.d}" fill="${h}"/>`
     + `<g clip-path="url(#o)">${vzor(k.vzor, dop, 200, 200, tvar)}${svetlo('M64 58 C60 100 62 140 66 182')}${cara('M138 70 C142 110 140 150 136 182', '#000', 8, 0.1)}${naLatce(k.strih, dt)}</g>`
     + `${manzety}${potisk(k, dop)}<path d="${tvar.d}" fill="none" ${OBRYS}/>${nadLatkou(k.strih, h, dt)}</svg>`;
