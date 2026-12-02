@@ -114,15 +114,17 @@ button { font: inherit; color: inherit; }
   background: linear-gradient(transparent 88%, rgba(0, 0, 0, .06) 88%), linear-gradient(#f7f8f9, var(--plocha)); }
 .rano .postava { --w: 170px; }
 .rano-vysledek { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-/* nákupní seznam dnešního fitu */
-#kusy .rozlozeno { display: grid; gap: 0; border-top: 1px solid var(--linka); }
-#kusy .rozlozeno li { width: auto; border-bottom: 1px dashed var(--linka); }
-#kusy .ukaz { grid-template-columns: 56px 1fr; justify-items: start; align-items: center; padding: 8px 0; text-align: left; font-size: .95rem; }
-#kusy .ukaz img { width: 56px; height: 56px; }
-.vrstvy:empty { display: none; }
-.vrstvy { padding: 12px 14px; border-radius: 8px; background: #fff6cc; }
-.vrstvy h3 { margin: 0 0 4px; font-size: .95rem; }
-.vrstvy ul { margin: 0; padding-left: 18px; }
+/* nákupní seznam dnešního fitu: kus, zámek, „jiný“ */
+.seznam-fitu { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linka); }
+.seznam-fitu li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--linka); }
+.seznam-fitu .ukaz { flex: 1; grid-template-columns: 56px 1fr; justify-items: start; align-items: center; gap: 10px; text-align: left; font-size: .95rem; }
+.seznam-fitu .ukaz img { width: 56px; height: 56px; }
+.seznam-fitu b { display: inline-block; padding: 0 5px; border-radius: 3px; background: var(--cenovka); font-weight: 800; }
+.bez-kusu { flex: 1; color: var(--seda); }
+.jiny { min-height: 36px; padding: 4px 10px; border: 1px solid var(--linka); border-radius: 6px; background: #fff; cursor: pointer; font-weight: 700; font-size: .85rem; }
+.jiny:hover { border-color: var(--cerna); }
+.fotky-dole { display: none; }
+.fotky-dole[aria-pressed="true"] { background: var(--cerna); color: #fff; }
 .ovladani { display: flex; flex-wrap: wrap; gap: 10px; }
 .nevejde { min-height: 1.2em; margin: 0; color: var(--cervena); font-weight: 600; }
 
@@ -214,6 +216,7 @@ button { font: inherit; color: inherit; }
   /* ráno mají tlačítka být pořád po ruce */
   .k-rano .ovladani { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; justify-content: center; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
     background: #fff; border-top: 1px solid var(--linka); }
+  .fotky-dole { display: inline-flex; min-width: 48px; padding: 10px 12px; }
   .satna { padding-bottom: 90px; }
   .satna .hlaska { bottom: 96px; }
 }

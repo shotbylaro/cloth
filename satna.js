@@ -169,7 +169,13 @@ function vykresliPicker() {
   prekresli($('cipy'), [...new Set([...barvyNaDnes(obleceni, denik, pocasi ?? NAHRADNI), ...barvy])].map(b => cip(b, barvy.includes(b))).join(''));
   $('b-bez-barev').hidden = !barvy.length;
   $('trend').innerHTML = trendKarta(nejlepsiLook(outfit, looky), 'Nic z trendů. Zkus Znovu nebo jinou barvu.');
-  $('kusy').innerHTML = rozlozeno(outfit);
+  // nákupní seznam: u každého kusu zámek (zůstane při „Znovu“) a „jiný“ (vymění jen tenhle kus, ostatní nechá)
+  $('kusy').innerHTML = `<ul class="seznam-fitu">${Object.keys(TYPY).filter(typ => typ in outfit).map(typ => {
+    const k = outfit[typ], z = typ in zamcene;
+    return `<li>${k ? `<button type="button" class="ukaz" data-id="${k.id}"><img src="${k.obrazek}" data-id="${k.id}" alt=""><span><b>${k.kod}</b> ${k.nazev}</span></button>` : `<span class="bez-kusu">${TYPY[typ].nazev}: nic</span>`}
+      <button type="button" class="zamek" data-zamek-fit="${typ}" aria-pressed="${z}" aria-label="${z ? 'Odemknout' : 'Zamknout'}: ${TYPY[typ].nazev}">${z ? '🔒' : '🔓'}</button>
+      <button type="button" class="jiny" data-jiny="${typ}">jiný</button></li>`;
+  }).join('')}</ul>`;
   const navic = vrstvyNavic(obleceni, denik, pocasi ?? NAHRADNI, outfit);
   $('vrstvy').innerHTML = navic.length ? `<h3>Vrstvy navíc</h3><ul>${navic.map(v => `<li>${v}</li>`).join('')}</ul>` : '';
   // typ, který ve skříni vůbec není (třeba boty bez fotek), se nehlásí jako chybějící
@@ -314,6 +320,11 @@ const vidim = new IntersectionObserver(zaznamy => zaznamy.forEach(async z => {
 const sleduj = () => { if (ls.get('fotky')) $('obsah').querySelectorAll('img[data-id]:not([data-foto])').forEach(i => vidim.observe(i)); };
 new MutationObserver(sleduj).observe($('obsah'), { childList: true, subtree: true });
 $('b-fotky').checked = !!ls.get('fotky');
+// na mobilu je stejný přepínač i dole v liště, ať se nemusí jezdit nahoru
+const fotkyDole = () => $('b-fotky-dole').setAttribute('aria-pressed', $('b-fotky').checked);
+fotkyDole();
+$('b-fotky').addEventListener('change', fotkyDole);
+$('b-fotky-dole').onclick = () => { $('b-fotky').checked = !$('b-fotky').checked; $('b-fotky').dispatchEvent(new Event('change')); };
 $('b-fotky').onchange = () => {
   ls.set('fotky', $('b-fotky').checked || null);
   if ($('b-fotky').checked) return sleduj();
@@ -348,6 +359,26 @@ $('b-do-kose').onclick = async () => {
     vykresliPicker();
   } catch (e) { chyba(e); }
 };
+
+// Zámek a „jiný“ přímo v seznamu fitu.
+$('kusy').addEventListener('click', e => {
+  const z = e.target.closest('[data-zamek-fit]')?.dataset.zamekFit;
+  if (z) {
+    if (z in zamcene) delete zamcene[z]; else zamcene[z] = outfit[z] ?? null;
+    prepocitej();
+    return vykresliPicker();
+  }
+  const typ = e.target.closest('[data-jiny]')?.dataset.jiny;
+  if (!typ) return;
+  // ostatní kusy dočasně zamknout, ať se mění jen tenhle; vybere nejlepší jinou kombinaci podle barev a trendů
+  const drz = Object.fromEntries(Object.keys(outfit).filter(t => t !== typ).map(t => [t, outfit[t]]));
+  const jine = navrhy(obleceni, denik, pocasi ?? NAHRADNI, { zamcene: drz, looky, barvy }).filter(n => n.outfit[typ]?.id !== outfit[typ]?.id);
+  if (!jine.length) return hlaska(`Jiný ${TYPY[typ].nazev.toLowerCase()} z čistých věcí k tomu není.`);
+  outfit[typ] = jine[Math.floor(Math.random() * Math.min(3, jine.length))].outfit[typ];
+  if (typ in zamcene) zamcene[typ] = outfit[typ];
+  prepocitej();
+  vykresliPicker();
+});
 
 // ---------- ranní checklist ----------
 // Kusy dnešního fitu a věci s sebou. Odškrtnutí platí jen dnes (satna.check), vlastní věci se pamatují (satna.veci).

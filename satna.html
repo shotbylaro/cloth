@@ -35,7 +35,7 @@
     <h2>Co dnes na sebe?</h2>
     <p class="rano-pocasi" id="pocasi">Načítám počasí…</p>
     <fieldset>
-      <legend>Na jakou barvu máš chuť? Klidně žádnou, nejvýš tři (čtvrtá vyhodí první).</legend>
+      <legend>Na jakou barvu máš chuť? Klidně žádnou, nejvýš tři (čtvrtá vyhodí první). U kusů dole: 🔒 nech, „jiný“ vyměň.</legend>
       <div class="cipy" id="cipy"></div>
       <button type="button" class="bez-barev" id="b-bez-barev" hidden>Zrušit barvy</button>
     </fieldset>
@@ -49,6 +49,7 @@
         <div class="ovladani">
           <button class="tag" style="--c: var(--zluta); --r: -3deg" id="b-znovu">Znovu</button>
           <button class="tag" style="--c: var(--zelena); --r: 2deg" id="b-nosim">Dnes nosím tohle</button>
+          <button type="button" class="tag fotky-dole" id="b-fotky-dole" aria-pressed="false" aria-label="Skutečné fotky">📷</button>
         </div>
       </div>
     </div>
