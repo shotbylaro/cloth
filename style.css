@@ -143,6 +143,18 @@ button { font: inherit; color: inherit; }
 .rozlozeno b, .satnik b, .volba b { display: inline-block; padding: 0 5px; border-radius: 3px; background: var(--cenovka); font-weight: 800; }
 .satnik .ukaz { grid-row: span 2; }
 
+/* ranní checklist */
+.checklist { margin-top: 20px; padding: 16px 18px; border: 1px solid var(--linka); border-radius: 8px; }
+.checklist h3 { margin: 0; }
+.checklist ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; }
+.checklist li { display: flex; align-items: center; gap: 10px; min-height: 44px; border-bottom: 1px dashed var(--linka); }
+.checklist label { flex: 1; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.checklist input[type=checkbox] { flex: none; width: 22px; min-width: 0; height: 22px; margin: 0; padding: 0; accent-color: var(--cerna); }
+.checklist label:has(:checked) { color: var(--seda); text-decoration: line-through; }
+.checklist b { display: inline-block; padding: 0 5px; border-radius: 3px; background: var(--cenovka); font-weight: 800; }
+.vymenit, .smazat-vec { padding: 4px 8px; border: 1px solid var(--linka); border-radius: 6px; background: #fff; cursor: pointer; font-size: .85rem; }
+.slot { scroll-margin-top: 90px; }
+
 /* ruční výběr: řady obrázků po kategoriích */
 .upravit { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--linka); }
 .upravit summary { cursor: pointer; font-weight: 800; }
@@ -194,6 +206,9 @@ button { font: inherit; color: inherit; }
 .zavrit-foto { float: right; width: 40px; height: 40px; margin: -4px -4px 6px 6px; border: 0; border-radius: 6px; background: var(--plocha); cursor: pointer; font-weight: 900; }
 
 @media (max-width: 860px) {
+  .satna-hlava { position: static; gap: 8px; }
+  .satna-hlava h1 { flex-basis: 100%; }
+  .satna-hlava .tag, .prepinac { min-height: 38px; padding: 6px 12px; font-size: .9rem; }
   .rano { grid-template-columns: minmax(0, 1fr); }
   .rano .postava { --w: 150px; }
   /* ráno mají tlačítka být pořád po ruce */

@@ -176,6 +176,7 @@ function vykresliPicker() {
   const nemam = Object.fromEntries(Object.keys(TYPY).filter(t => !obleceni.some(k => k.typ === t)).map(t => [t, null]));
   $('chybi').textContent = coChybi(outfit, barvy, { ...nemam, ...zamcene });
   vykresliSloty();
+  vykresliChecklist();
 }
 
 // Ruční výběr: kusy po kategoriích jako obrázky (text je u 127 kusů nerozeznatelný). Klik vybere a zamkne kus.
@@ -346,6 +347,48 @@ $('b-do-kose').onclick = async () => {
     prepocitej();
     vykresliPicker();
   } catch (e) { chyba(e); }
+};
+
+// ---------- ranní checklist ----------
+// Kusy dnešního fitu a věci s sebou. Odškrtnutí platí jen dnes (satna.check), vlastní věci se pamatují (satna.veci).
+const ZAKLAD = ['Klíče', 'Peněženka', 'Mobil', 'Sluchátka'];
+const hotovo = () => { const c = ls.get('check'); return c?.datum === dnes() ? c.hotovo : []; };
+function vykresliChecklist() {
+  const p = pocasi ?? NAHRADNI;
+  const vlastni = ls.get('veci') ?? [];
+  const veci = [...ZAKLAD, ...vlastni, p.dest && 'Deštník', p.t < 3 && 'Rukavice a čepice', p.kod === 0 && p.t > 18 && 'Sluneční brýle'].filter(Boolean);
+  const h = hotovo();
+  const radek = (klic, text) => `<label><input type="checkbox" data-check="${esc(klic)}"${h.includes(klic) ? ' checked' : ''}> ${text}</label>`;
+  $('check-fit').innerHTML = Object.keys(TYPY).map(t => outfit[t]).filter(Boolean)
+    .map(k => `<li>${radek(k.id, `<b>${k.kod}</b> ${k.nazev}`)}<button type="button" class="vymenit" data-typ="${k.typ}">vyměnit</button></li>`).join('');
+  $('check-veci').innerHTML = veci.map(v => `<li>${radek(v, esc(v))}`
+    + `${vlastni.includes(v) ? `<button type="button" class="smazat-vec" data-vec="${esc(v)}" aria-label="Smazat: ${esc(v)}">✕</button>` : ''}</li>`).join('');
+}
+$('checklist').addEventListener('change', e => {
+  const k = e.target.dataset.check;
+  if (k == null) return;
+  const h = hotovo().filter(x => x !== k);
+  if (e.target.checked) h.push(k);
+  ls.set('check', { datum: dnes(), hotovo: h });
+  if ([...$('checklist').querySelectorAll('input[type=checkbox]')].every(i => i.checked)) hlaska('Všechno máš, můžeš vyrazit ✔');
+});
+$('checklist').addEventListener('click', e => {
+  const typ = e.target.closest('.vymenit')?.dataset.typ;
+  if (typ) {
+    document.querySelector('details.upravit').open = true;
+    $('sloty').querySelector(`[data-zamek="${typ}"]`)?.closest('.slot').scrollIntoView({ block: 'start' });
+    return;
+  }
+  const vec = e.target.closest('.smazat-vec')?.dataset.vec;
+  if (vec) { ls.set('veci', (ls.get('veci') ?? []).filter(v => v !== vec)); vykresliChecklist(); }
+});
+$('f-vec').onsubmit = e => {
+  e.preventDefault();
+  const v = $('nova-vec').value.trim();
+  if (!v) return;
+  ls.set('veci', [...new Set([...(ls.get('veci') ?? []), v])]);
+  $('nova-vec').value = '';
+  vykresliChecklist();
 };
 
 // ---------- ovládání ----------
