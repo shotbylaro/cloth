@@ -259,7 +259,7 @@ function vykresliSatnik() {
     const l = limit(k);
     const stav = l == null ? 'nepere se' : jeSpinavy(k, denik) ? '<span class="v-kosi">v koši</span>' : `${noseno(k, denik)}/${l}× od praní`;
     return `<li><button type="button" class="ukaz" data-id="${k.id}" aria-label="Skutečná fotka: ${k.nazev}"><img src="${k.obrazek}" data-id="${k.id}" alt=""></button>`
-      + `<span>${k.kod ? `<b>${k.kod}</b> ` : ''}${k.nazev}</span><small>${KATEGORIE[k.kategorie] ?? TYPY[k.typ].nazev}, ${stav}</small></li>`;
+      + `<span>${k.kod ? `<b>${k.kod}</b> ` : ''}${k.znacka ? `<strong class="znacka">${k.znacka}</strong> ` : ''}${k.nazev}</span><small>${KATEGORIE[k.kategorie] ?? TYPY[k.typ].nazev}, ${stav}</small></li>`;
   };
   $('satnik').innerHTML = rozdelit
     ? Object.keys(TYPY).filter(typ => obleceni.some(k => k.typ === typ)).map(typ => {
@@ -352,7 +352,7 @@ $('obsah').addEventListener('click', async e => {
   if (!k) return;
   try {
     $('foto-img').src = await fotoUrl(k);
-    $('foto-popis').innerHTML = `<b>${k.kod}</b> ${k.nazev}<br><small>${KATEGORIE[k.kategorie] ?? TYPY[k.typ].nazev}`
+    $('foto-popis').innerHTML = `<b>${k.kod}</b> ${k.znacka ? `<strong class="znacka">${k.znacka}</strong> ` : ''}${k.nazev}${k.popis ? `<span class="popis-kusu">${k.popis}</span>` : ''}<small>${KATEGORIE[k.kategorie] ?? TYPY[k.typ].nazev}`
       + `${k.material ? `, ${k.material}` : ''}, praní ${k.prani.teplota} °C</small>`;
     $('b-do-kose').dataset.id = k.id;
     $('b-do-kose').disabled = jeSpinavy(k, denik);
@@ -486,10 +486,18 @@ $('f-poznamka').onsubmit = async e => {
   } catch (err) { chyba(err); }
 };
 
+// Nová poloha: zelený text s krátkým bliknutím, ať je vidět, že se opravdu uložila.
+function potvrdPolohu(text) {
+  const el = $('poloha-stav');
+  el.textContent = text;
+  el.classList.remove('potvrzeno');
+  void el.offsetWidth; // restart animace i při druhém uložení za sebou
+  el.classList.add('potvrzeno');
+}
 async function ulozPolohu(lat, lon) {
   ls.set('poloha', { lat: +lat.toFixed(2), lon: +lon.toFixed(2) }); // ~1 km přesnost na počasí stačí
   $('poloha').value = '';
-  $('poloha-stav').textContent = 'Poloha uložená ✓';
+  potvrdPolohu('Poloha uložená ✓');
   pocasi = await nactiPocasi().catch(e => (chyba(e), null));
   vykresliPocasi();
   vylosuj();
@@ -517,7 +525,7 @@ $('b-poloha-ulozit').onclick = async () => {
     const m = await najdiMisto(text);
     if (!m) return hlaska(`„${text}“ jsem nenašel. Zkus jen město, třeba Praha.`);
     await ulozPolohu(m.latitude, m.longitude);
-    $('poloha-stav').textContent = `Poloha uložená ✓ (${m.name}${m.admin1 ? `, ${m.admin1}` : ''})`;
+    potvrdPolohu(`Poloha uložená ✓ (${m.name}${m.admin1 ? `, ${m.admin1}` : ''})`);
   } catch (e) { chyba(e); }
 };
 $('poloha-stav').textContent = ls.get('poloha') ? 'Poloha uložená ✓' : 'Poloha není nastavená.';

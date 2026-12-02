@@ -1,36 +1,338 @@
 {
  "trendy": [
-  { "id": "pink-pop-pins", "nazev": "Pink, Pop, Pins", "zdroj": "Pinterest Men's Trend Report 2026", "data": "„pink shirt outfit men aesthetic“ +338 %",
-    "popis": "Jeden růžový kus a kolem něj klid: bílá, šedá, navy, denim nebo béžová.", "musi": ["ruzova"],
-    "kusy": { "bunda": ["tmave-modra", "denim", "bezova", "seda", "cerna"], "mikina": ["ruzova", "seda", "bila", "tmave-modra"], "triko": ["ruzova", "bila", "seda"],
-      "kalhoty": ["bezova", "denim", "tmave-modra", "bila", "seda", "cerna"], "boty": ["bila", "bezova", "hneda", "cerna"] } },
-  { "id": "cherry-red", "nazev": "Cherry red", "zdroj": "Pinterest Men's Trend Report 2026", "data": "„cherry red leather jacket“ +117 %",
-    "popis": "Třešňově červený kus, nejlíp bunda. K tomu černá, bílá a džíny.", "musi": ["cervena"],
-    "kusy": { "bunda": ["cervena", "cerna"], "mikina": ["cervena", "cerna", "seda", "bila"], "triko": ["bila", "cerna", "cervena"],
-      "kalhoty": ["cerna", "denim"], "boty": ["cerna", "bila"] } },
-  { "id": "cool-blue", "nazev": "Cool Blue", "zdroj": "Pinterest Predicts 2026", "data": "„icy blue“ +50 %",
-    "popis": "Ledově modrá s bílou a šedou. Chladné tóny, klidná hlava.", "musi": ["svetle-modra", "modra"],
-    "kusy": { "bunda": ["svetle-modra", "modra", "tmave-modra", "seda"], "mikina": ["svetle-modra", "modra", "seda", "bila"], "triko": ["bila", "svetle-modra", "seda"],
-      "kalhoty": ["denim", "seda", "bila", "tmave-modra"], "boty": ["bila", "seda"] } },
-  { "id": "workwear", "nazev": "Workwear Wardrobe", "zdroj": "Pinterest Men's Trend Report 2026", "data": "„workwear outfit men“ +314 %",
-    "popis": "Pracovní bunda nebo džínovka, obyčejné triko, džíny a pořádné boty.", "musi": ["denim", "khaki", "olivova", "hneda"],
-    "kusy": { "bunda": ["denim", "khaki", "olivova", "hneda", "tmave-modra"], "mikina": ["seda", "tmave-modra", "olivova", "bila"], "triko": ["bila", "seda", "cerna"],
-      "kalhoty": ["denim", "khaki", "olivova", "hneda"], "boty": ["hneda", "cerna"] } },
-  { "id": "khaki-coded", "nazev": "Khaki Coded", "zdroj": "Pinterest Predicts 2026", "data": "„field jacket outfit men“ +65 %",
-    "popis": "Khaki, olivová a hnědá jako na výpravu. Bílé triko to celé zklidní.", "musi": ["khaki", "olivova", "hneda"],
-    "kusy": { "bunda": ["khaki", "olivova", "hneda", "bezova"], "mikina": ["khaki", "olivova", "bezova", "hneda", "bila"], "triko": ["bila", "bezova", "hneda", "khaki", "olivova"],
-      "kalhoty": ["khaki", "bezova", "olivova", "hneda"], "boty": ["hneda", "bila", "bezova"] } },
-  { "id": "cela-cerna", "nazev": "Celý v černém", "zdroj": "stálice", "popis": "Všechno černé. Funguje vždycky a nikdo se neptá proč.", "musi": ["cerna"],
-    "kusy": { "bunda": "cerna", "mikina": "cerna", "triko": "cerna", "kalhoty": "cerna", "boty": "cerna" } },
-  { "id": "bila-bezova", "nazev": "Bílá a béžová", "zdroj": "stálice", "popis": "Bílá, krémová a béžová. Vypadá draze, i když není.", "musi": ["bezova"],
-    "kusy": { "bunda": ["bezova", "bila", "hneda"], "mikina": ["bezova", "bila"], "triko": ["bila", "bezova"],
-      "kalhoty": ["bezova", "bila", "hneda"], "boty": ["bila", "bezova", "hneda"] } },
-  { "id": "navy-seda", "nazev": "Navy, šedá, bílá", "zdroj": "stálice", "popis": "Navy, šedá a bílá. Klid a pořádek, nikdo nic nenamítne.", "musi": ["tmave-modra", "seda"],
-    "kusy": { "bunda": ["tmave-modra", "seda", "cerna"], "mikina": ["seda", "tmave-modra", "bila"], "triko": ["bila", "seda", "tmave-modra"],
-      "kalhoty": ["tmave-modra", "seda", "cerna", "denim"], "boty": ["bila", "cerna", "seda"] } },
-  { "id": "cerna-bila-dziny", "nazev": "Černá, bílá, džíny", "zdroj": "stálice", "popis": "Černá, bílá a denim. Základ, který nezklame.",
-    "kusy": { "bunda": ["denim", "cerna"], "mikina": ["cerna", "bila", "seda"], "triko": ["bila", "cerna"],
-      "kalhoty": ["denim", "cerna"], "boty": ["bila", "cerna"] } }
+  {
+   "id": "pink-pop-pins",
+   "nazev": "Pink, Pop, Pins",
+   "zdroj": "Pinterest Men's Trend Report 2026",
+   "data": "„pink shirt outfit men aesthetic“ +338 %",
+   "popis": "Jeden růžový kus a kolem něj klid: bílá, šedá, navy, denim nebo béžová.",
+   "musi": [
+    "ruzova"
+   ],
+   "kusy": {
+    "bunda": [
+     "tmave-modra",
+     "denim",
+     "bezova",
+     "seda",
+     "cerna"
+    ],
+    "mikina": [
+     "ruzova",
+     "seda",
+     "bila",
+     "tmave-modra"
+    ],
+    "triko": [
+     "ruzova",
+     "bila",
+     "seda"
+    ],
+    "kalhoty": [
+     "bezova",
+     "denim",
+     "tmave-modra",
+     "bila",
+     "seda",
+     "cerna"
+    ],
+    "boty": [
+     "bila",
+     "bezova",
+     "hneda",
+     "cerna"
+    ]
+   },
+   "hledani": "pink shirt outfit men aesthetic"
+  },
+  {
+   "id": "cherry-red",
+   "nazev": "Cherry red",
+   "zdroj": "Pinterest Men's Trend Report 2026",
+   "data": "„cherry red leather jacket“ +117 %",
+   "popis": "Třešňově červený kus, nejlíp bunda. K tomu černá, bílá a džíny.",
+   "musi": [
+    "cervena"
+   ],
+   "kusy": {
+    "bunda": [
+     "cervena",
+     "cerna"
+    ],
+    "mikina": [
+     "cervena",
+     "cerna",
+     "seda",
+     "bila"
+    ],
+    "triko": [
+     "bila",
+     "cerna",
+     "cervena"
+    ],
+    "kalhoty": [
+     "cerna",
+     "denim"
+    ],
+    "boty": [
+     "cerna",
+     "bila"
+    ]
+   },
+   "hledani": "cherry red leather jacket outfit men"
+  },
+  {
+   "id": "cool-blue",
+   "nazev": "Cool Blue",
+   "zdroj": "Pinterest Predicts 2026",
+   "data": "„icy blue“ +50 %",
+   "popis": "Ledově modrá s bílou a šedou. Chladné tóny, klidná hlava.",
+   "musi": [
+    "svetle-modra",
+    "modra"
+   ],
+   "kusy": {
+    "bunda": [
+     "svetle-modra",
+     "modra",
+     "tmave-modra",
+     "seda"
+    ],
+    "mikina": [
+     "svetle-modra",
+     "modra",
+     "seda",
+     "bila"
+    ],
+    "triko": [
+     "bila",
+     "svetle-modra",
+     "seda"
+    ],
+    "kalhoty": [
+     "denim",
+     "seda",
+     "bila",
+     "tmave-modra"
+    ],
+    "boty": [
+     "bila",
+     "seda"
+    ]
+   },
+   "hledani": "icy blue outfit men"
+  },
+  {
+   "id": "workwear",
+   "nazev": "Workwear Wardrobe",
+   "zdroj": "Pinterest Men's Trend Report 2026",
+   "data": "„workwear outfit men“ +314 %",
+   "popis": "Pracovní bunda nebo džínovka, obyčejné triko, džíny a pořádné boty.",
+   "musi": [
+    "denim",
+    "khaki",
+    "olivova",
+    "hneda"
+   ],
+   "kusy": {
+    "bunda": [
+     "denim",
+     "khaki",
+     "olivova",
+     "hneda",
+     "tmave-modra"
+    ],
+    "mikina": [
+     "seda",
+     "tmave-modra",
+     "olivova",
+     "bila"
+    ],
+    "triko": [
+     "bila",
+     "seda",
+     "cerna"
+    ],
+    "kalhoty": [
+     "denim",
+     "khaki",
+     "olivova",
+     "hneda"
+    ],
+    "boty": [
+     "hneda",
+     "cerna"
+    ]
+   },
+   "hledani": "workwear outfit men"
+  },
+  {
+   "id": "khaki-coded",
+   "nazev": "Khaki Coded",
+   "zdroj": "Pinterest Predicts 2026",
+   "data": "„field jacket outfit men“ +65 %",
+   "popis": "Khaki, olivová a hnědá jako na výpravu. Bílé triko to celé zklidní.",
+   "musi": [
+    "khaki",
+    "olivova",
+    "hneda"
+   ],
+   "kusy": {
+    "bunda": [
+     "khaki",
+     "olivova",
+     "hneda",
+     "bezova"
+    ],
+    "mikina": [
+     "khaki",
+     "olivova",
+     "bezova",
+     "hneda",
+     "bila"
+    ],
+    "triko": [
+     "bila",
+     "bezova",
+     "hneda",
+     "khaki",
+     "olivova"
+    ],
+    "kalhoty": [
+     "khaki",
+     "bezova",
+     "olivova",
+     "hneda"
+    ],
+    "boty": [
+     "hneda",
+     "bila",
+     "bezova"
+    ]
+   },
+   "hledani": "field jacket outfit men"
+  },
+  {
+   "id": "cela-cerna",
+   "nazev": "Celý v černém",
+   "zdroj": "stálice",
+   "popis": "Všechno černé. Funguje vždycky a nikdo se neptá proč.",
+   "musi": [
+    "cerna"
+   ],
+   "kusy": {
+    "bunda": "cerna",
+    "mikina": "cerna",
+    "triko": "cerna",
+    "kalhoty": "cerna",
+    "boty": "cerna"
+   },
+   "hledani": "all black outfit men"
+  },
+  {
+   "id": "bila-bezova",
+   "nazev": "Bílá a béžová",
+   "zdroj": "stálice",
+   "popis": "Bílá, krémová a béžová. Vypadá draze, i když není.",
+   "musi": [
+    "bezova"
+   ],
+   "kusy": {
+    "bunda": [
+     "bezova",
+     "bila",
+     "hneda"
+    ],
+    "mikina": [
+     "bezova",
+     "bila"
+    ],
+    "triko": [
+     "bila",
+     "bezova"
+    ],
+    "kalhoty": [
+     "bezova",
+     "bila",
+     "hneda"
+    ],
+    "boty": [
+     "bila",
+     "bezova",
+     "hneda"
+    ]
+   },
+   "hledani": "white and beige outfit men"
+  },
+  {
+   "id": "navy-seda",
+   "nazev": "Navy, šedá, bílá",
+   "zdroj": "stálice",
+   "popis": "Navy, šedá a bílá. Klid a pořádek, nikdo nic nenamítne.",
+   "musi": [
+    "tmave-modra",
+    "seda"
+   ],
+   "kusy": {
+    "bunda": [
+     "tmave-modra",
+     "seda",
+     "cerna"
+    ],
+    "mikina": [
+     "seda",
+     "tmave-modra",
+     "bila"
+    ],
+    "triko": [
+     "bila",
+     "seda",
+     "tmave-modra"
+    ],
+    "kalhoty": [
+     "tmave-modra",
+     "seda",
+     "cerna",
+     "denim"
+    ],
+    "boty": [
+     "bila",
+     "cerna",
+     "seda"
+    ]
+   },
+   "hledani": "navy grey white outfit men"
+  },
+  {
+   "id": "cerna-bila-dziny",
+   "nazev": "Černá, bílá, džíny",
+   "zdroj": "stálice",
+   "popis": "Černá, bílá a denim. Základ, který nezklame.",
+   "kusy": {
+    "bunda": [
+     "denim",
+     "cerna"
+    ],
+    "mikina": [
+     "cerna",
+     "bila",
+     "seda"
+    ],
+    "triko": [
+     "bila",
+     "cerna"
+    ],
+    "kalhoty": [
+     "denim",
+     "cerna"
+    ],
+    "boty": [
+     "bila",
+     "cerna"
+    ]
+   },
+   "hledani": "black white jeans outfit men"
+  }
  ],
  "looky": []
 }

@@ -51,6 +51,7 @@ Lokálně: šatna na `localhost` bez tokenu čte složku `data/`, ať jde zkouš
 - `id`: typ a pořadové číslo (`triko-07`, `mikina-06`, `kalhoty-08`, `kosile-03`, `bunda-12`). `kategorie` ze seznamu: `tricka`, `tricka-fav` (`"oblibene": true`), `mikiny-top`, `mikiny-mid` (`vrstva`), `kalhoty`, `kosile`, `bundy`.
 - `kod`: krátký kód do kalendáře, stejné číslo jako v id: TR triko, MI mikina, KA kalhoty, KO košile, BU bunda, BO boty.
   Jednou daný kód se nemění, ať staré přehledy v kalendáři sedí.
+- `znacka` (když jde poznat z loga) a `popis`: jak kus vypadá, ukáže se po kliknutí na kus v šatně.
 - `zdroj`: původní fotka v `OBLECENI/`. Kde se praní ze seznamu nedalo přiřadit, je 30 °C (to nic nezkazí).
 - `typ`: `triko` (i košile), `mikina`, `bunda`, `kalhoty` nebo `boty`. Podle něj vybírá picker.
 - `barva`: klíč z `BARVY` v `shared.js`. Neutrální barvy jdou ke všemu, výrazná smí být v outfitu jen jedna.
@@ -77,6 +78,7 @@ Při stejné shodě vyhrává trend, který je v seznamu dřív, takže konkrét
 
 Nástěnka s tipy na Pinterestu je v `styl.json → pinterest` (soukromě, šatna na ni odkazuje). Vlastní vkus: uložené piny (fotky outfitů, které se ti líbí) dej do složky `PINTEREST/`. Ta je v `.gitignore`, protože jsou to cizí fotky.
 Claude z nich vyčte barvy po kusech a zapíše je do `styl.json → looky` ve stejném tvaru, jen s jednou barvou na typ.
+Look z pinu může mít `odkaz` na ten pin a trend má `hledani` (dotaz na Pinterest). Karta trendu v šatně pak ukáže „Předlohy na Pinterestu“ a barvy trendu. Obrázky z Pinterestu se nestahují.
 Piny mají při stejné shodě přednost před trendy. Šatna ukáže, co z pinů ve skříni chybí a na které trendy nic nemáš.
 
 ## Pravidla pickeru

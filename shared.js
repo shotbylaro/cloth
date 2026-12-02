@@ -174,8 +174,17 @@ export function trendKarta({ look, shoda }, mimo) {
   const pinterest = look.zdroj?.startsWith('Pinterest');
   return `<p class="trend-kdo">${!look.zdroj ? 'Podle pinu z Pinterestu' : pinterest ? 'Trend z Pinterestu' : 'Stálice, která nezklame'}</p>
     <p class="trend-nazev">${look.nazev ?? look.popis}</p><p class="trend-shoda"><b>${Math.round(shoda * 100)} %</b> shoda</p>
-    ${look.nazev ? `<p class="trend-popis">${look.popis}</p>` : ''}${pinterest ? `<p class="trend-zdroj">${look.zdroj}: ${look.data}</p>` : ''}`;
+    ${look.nazev ? `<p class="trend-popis">${look.popis}</p>` : ''}${pinterest ? `<p class="trend-zdroj">${look.zdroj}: ${look.data}</p>` : ''}
+    <div class="trend-predloha">${moodboard(look)}${predloha(look) ? `<a class="tag" href="${predloha(look)}" target="_blank" rel="noopener">Předlohy na Pinterestu</a>` : ''}</div>`;
 }
+
+// Předloha, podle které se outfit inspiroval: vlastní pin (odkaz), jinak vyhledávání trendu na Pinterestu.
+// Obrázky se sem nestahují (cizí autorská práva, Pinterest je do cizích stránek nepustí), jen odkaz.
+export const predloha = look => look.odkaz
+  ?? (look.hledani ? `https://www.pinterest.com/search/pins/?q=${encodeURIComponent(look.hledani)}` : null);
+// Moodboard trendu: barvy po kusech, ať je vidět, jak má outfit vypadat.
+const moodboard = look => `<ul class="moodboard" aria-label="Barvy trendu">${Object.entries(look.kusy).map(([typ, b]) =>
+  `<li><span>${TYPY[typ]?.nazev ?? typ}</span>${[].concat(b).slice(0, 4).map(x => `<i style="background: ${BARVA_HEX[x] ?? '#999'}" title="${BARVY[x] ?? x}"></i>`).join('')}</li>`).join('')}</ul>`;
 
 // Co se do outfitu nevešlo: vybrané barvy a typy bez čistého kusu. Prázdný řetězec, když nic.
 export function coChybi(outfit, barvy = [], zamcene = {}) {
@@ -229,6 +238,17 @@ export function postava(kusy) {
     const r = hlava.getBoundingClientRect();
     const y = (e.clientY - r.top) / r.height;
     if (y > 0.4 && y < 0.68) hlava.src = hlava.src.endsWith(HLAVA) ? HLAVA_BEZ_BRYLI : HLAVA;
+  });
+  // Svlékání: najetí na tělo odsune bundu, blíž ke středu i mikinu. Triko a kalhoty zůstanou vždycky.
+  // Na dotyku se to přepíná klepnutím na trup (nic → bez bundy → bez bundy i mikiny → zpátky).
+  const vrstvy = (x, y) => (x < 0.15 || x > 0.85 || y < 0.17 || y > 0.62 ? 0 : x > 0.3 && x < 0.7 && y > 0.22 && y < 0.52 ? 2 : 1);
+  const odkryj = n => { el.classList.toggle('odkryt1', n >= 1); el.classList.toggle('odkryt2', n >= 2); el.dataset.odkryto = n; };
+  const kde = e => { const r = el.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  el.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') odkryj(vrstvy(...kde(e))); });
+  el.addEventListener('pointerleave', () => odkryj(0));
+  el.addEventListener('click', e => {
+    if (e.pointerType === 'mouse' || !vrstvy(...kde(e))) return;
+    odkryj((+(el.dataset.odkryto ?? 0) + 1) % 3);
   });
   // Tickle my feet: klik na chodidla přiblíží nohy a střídavě je polechtá pírko, nebo olízne pes. Krátké, ~1,2 s.
   let liz = false;

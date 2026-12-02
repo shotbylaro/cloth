@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { noseno, jeSpinavy, potrebneTypy, navrhy, barvyNaDnes, davky, barvySedi, sedi, shoda, nejlepsiLook, ikonaPocasi, trendKarta, coChybi,
-  BARVY, TYPY, vrstvyNavic } from '../shared.js';
+  BARVY, TYPY, vrstvyNavic, predloha } from '../shared.js';
 
 const KOREN = fileURLToPath(new URL('..', import.meta.url));
 const nacti = cesta => JSON.parse(readFileSync(join(KOREN, cesta), 'utf8'));
@@ -83,6 +83,9 @@ assert.equal(nejlepsiLook({ mikina: mapa['mikina-cerna'] }, [look]).shoda, 1);
 assert.equal(shoda({ mikina: mapa['mikina-seda'] }, { kusy: { mikina: ['cerna', 'seda'] } }), 1, 'víc povolených barev');
 assert.equal(shoda({ mikina: mapa['mikina-cerna'] }, { musi: ['ruzova'], kusy: { mikina: ['cerna'] } }), 0, 'bez povinné barvy nic');
 assert.match(trendKarta({ look: null, shoda: 0 }, 'nic'), /Mimo trendy/);
+assert.equal(predloha({ hledani: 'pink shirt outfit men' }), 'https://www.pinterest.com/search/pins/?q=pink%20shirt%20outfit%20men');
+assert.equal(predloha({ odkaz: 'https://pin.it/x', hledani: 'y' }), 'https://pin.it/x', 'vlastní pin má přednost');
+assert.equal(predloha({ kusy: {} }), null);
 assert.equal(coChybi({ triko: null, mikina: mapa['mikina-cerna'] }, ['ruzova']), 'Nevešlo se: růžová. Chybí triko: nic čistého, co sedí na počasí.');
 assert.equal(coChybi({ triko: null }, [], { triko: null }), '', 'zamčené „nic“ nechybí');
 const styl = nacti('tools/ukazka/styl.json');

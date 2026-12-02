@@ -28,6 +28,9 @@ button { font: inherit; color: inherit; }
 .z-mikina  { left: 3%;  width: 94%; top: 16%; height: 38%; z-index: 3; }
 .z-bunda   { left: -2%; width: 104%; top: 15%; height: 43%; z-index: 4; }
 .vrstva { filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .12)); }
+/* svlékání vrstev: bunda odjede doleva, mikina doprava */
+.postava.odkryt1 .z-bunda { transform: translateX(-78%) rotate(-14deg); }
+.postava.odkryt2 .z-mikina { transform: translateX(78%) rotate(12deg); }
 /* tickle my feet */
 .postava.lechtani { z-index: 20; transform-origin: 50% 96%; animation: priblizit 1.2s cubic-bezier(.3, 1.2, .4, 1) both; }
 .postava.lechtani > .telo, .postava.lechtani .z-boty { animation: vrtet .12s 6 .25s alternate ease-in-out; transform-origin: 50% 96%; }
@@ -78,6 +81,8 @@ button { font: inherit; color: inherit; }
 .karta h3 { margin: 18px 0 8px; font-weight: 800; font-size: 1rem; }
 .karta p { line-height: 1.45; }
 .prihlaseni { max-width: 600px; margin: 22px var(--pad) 60px; }
+#poloha-stav.potvrzeno { color: var(--zelena); font-weight: 800; transform-origin: 0 50%; animation: potvrzeno .7s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes potvrzeno { 0% { transform: scale(.85); opacity: 0; } 40% { transform: scale(1.08); background: #e3f7e9; } 100% { transform: none; background: transparent; } }
 .drobne { margin: 6px 0 0; font-size: .85rem; line-height: 1.35; color: var(--seda); }
 .v-kosi { color: var(--cervena); font-weight: 700; }
 
@@ -135,6 +140,12 @@ button { font: inherit; color: inherit; }
 .pin .trend-nazev { margin-top: 6px; font-weight: 800; font-size: 1.35rem; letter-spacing: -.02em; }
 .pin .trend-shoda { display: inline-block; margin-top: 6px; padding: 1px 8px; border-radius: 4px; background: var(--cenovka); font-size: .9rem; }
 .pin .trend-popis { margin-top: 8px; line-height: 1.4; }
+.trend-predloha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 12px; }
+.trend-predloha .tag { min-height: 38px; padding: 6px 12px; font-size: .9rem; text-decoration: none; }
+.moodboard { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.moodboard li { display: flex; align-items: center; gap: 3px; font-size: .75rem; color: var(--seda); }
+.moodboard span { margin-right: 3px; }
+.moodboard i { width: 14px; height: 14px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); }
 .pin .trend-zdroj { margin-top: 8px; font-size: .78rem; color: var(--seda); }
 
 /* produktové dlaždice: obrázek na šedé ploše, kód na žluté cenovce */
@@ -212,6 +223,9 @@ button { font: inherit; color: inherit; }
 .foto-kusu::backdrop { background: rgba(29, 29, 31, .45); }
 .foto-kusu img { display: block; width: 100%; max-height: 64vh; object-fit: contain; border-radius: 6px; background: var(--plocha); }
 .foto-kusu p { margin: 12px 0; }
+.foto-kusu small, .popis-kusu { display: block; margin-top: 4px; }
+.popis-kusu { line-height: 1.4; }
+.znacka { font-weight: 800; }
 .zavrit-foto { float: right; width: 40px; height: 40px; margin: -4px -4px 6px 6px; border: 0; border-radius: 6px; background: var(--plocha); cursor: pointer; font-weight: 900; }
 
 @media (max-width: 860px) {
@@ -230,5 +244,6 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .z { transition: none; }
+  #poloha-stav.potvrzeno { animation: none; }
   .postava.lechtani, .postava.lechtani > .telo, .postava.lechtani .z-boty, .pirko, .pes, .jazyk { animation: none; }
 }
