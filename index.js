@@ -9,5 +9,6 @@ const fit = await nactiJSON('dnes.json').catch(() => null);
 // Bez fitu stojí Roman v bílých trenkách (jsou součástí těla), nahý nikdy.
 const dnesni = fit?.datum === new Date().toLocaleDateString('sv-SE', PRAHA);
 $('fit').append(postava(dnesni ? fit.kusy : []));
+$('cisla').textContent = new Date().toLocaleDateString('cs-CZ', { ...PRAHA, day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\. ?/g, '/').replace(/\/$/, '');
 $('datum').textContent = new Date().toLocaleDateString('cs-CZ', { ...PRAHA, weekday: 'long', day: 'numeric', month: 'long' });
 

@@ -226,6 +226,40 @@ export function obrazek(k) {
 }
 
 // kusy: [{ typ, obrazek, nazev? }]
+// Dvě bosá chodidla zepředu, s prsty. Barva kůže jako img/telo.svg.
+const prsty = (x0, smer) => [0, 1, 2, 3, 4].map(i => {
+  const rr = [11, 9, 8.5, 7.5, 6.5][i], x = x0 + smer * [0, 20, 36, 50, 62][i], y = 34 + [0, 3, 7, 12, 18][i];
+  return `<ellipse cx="${x}" cy="${y}" rx="${rr}" ry="${rr * 1.15}"/>`;
+}).join('');
+const CHODIDLA = `<g fill="#f0c6a8" stroke="#1b1b1b" stroke-width="3" stroke-linejoin="round">
+  <path d="M30 60 C30 40 90 38 100 56 L102 116 C102 124 30 124 28 116 Z"/><path d="M190 60 C190 40 130 38 120 56 L118 116 C118 124 190 124 192 116 Z"/>
+  ${prsty(92, -1)}${prsty(128, 1)}</g>
+  <g fill="#fff" opacity=".55">${[92, 128].map(x => `<ellipse cx="${x}" cy="30" rx="4" ry="2.5"/>`).join('')}</g>`;
+
+// Zvuk olíznutí: šum přes pásmový filtr, který jede nahoru (3×), pak mlasknutí (krátké „pop“). Web Audio, bez souborů.
+function zvukLizani() {
+  const AC = window.AudioContext ?? window.webkitAudioContext;
+  if (!AC) return;
+  const ac = zvukLizani.ac ??= new AC();
+  ac.resume?.();
+  const sum = ac.createBuffer(1, ac.sampleRate * 0.4, ac.sampleRate);
+  const d = sum.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const t0 = ac.currentTime + 0.25;
+  for (const [i, t] of [0, 0.5, 1.0].entries()) {
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = sum; f.type = 'bandpass'; f.Q.value = 3;
+    f.frequency.setValueAtTime(600 + i * 150, t0 + t); f.frequency.exponentialRampToValueAtTime(2800, t0 + t + 0.32);
+    g.gain.setValueAtTime(0, t0 + t); g.gain.linearRampToValueAtTime(0.5, t0 + t + 0.05); g.gain.exponentialRampToValueAtTime(0.001, t0 + t + 0.35);
+    src.connect(f).connect(g).connect(ac.destination);
+    src.start(t0 + t); src.stop(t0 + t + 0.4);
+  }
+  const tm = t0 + 1.55, o = ac.createOscillator(), g = ac.createGain();
+  o.frequency.setValueAtTime(420, tm); o.frequency.exponentialRampToValueAtTime(70, tm + 0.09);
+  g.gain.setValueAtTime(0.6, tm); g.gain.exponentialRampToValueAtTime(0.001, tm + 0.12);
+  o.connect(g).connect(ac.destination); o.start(tm); o.stop(tm + 0.15);
+}
+
 export function postava(kusy) {
   const el = document.createElement('div');
   el.className = 'postava';
@@ -250,17 +284,22 @@ export function postava(kusy) {
     if (e.pointerType === 'mouse' || !vrstvy(...kde(e))) return;
     odkryj((+(el.dataset.odkryto ?? 0) + 1) % 3);
   });
-  // Tickle my feet: klik na chodidla přiblíží nohy a střídavě je polechtá pírko, nebo olízne pes. Krátké, ~1,2 s.
-  let liz = false;
+  // Klik na chodidla: přiblížená chodidla, pes je třikrát olízne a mlaskne. Zvuk je syntetizovaný (žádný soubor). ~2,4 s.
   el.addEventListener('click', e => {
     const r = el.getBoundingClientRect();
-    if ((e.clientY - r.top) / r.height < 0.88 || el.classList.contains('lechtani')) return;
-    el.insertAdjacentHTML('beforeend', liz
-      ? `<span class="pes" aria-hidden="true">🐶</span><svg class="jazyk" viewBox="0 0 40 60" aria-hidden="true"><path d="M6 0 L34 0 L34 36 C34 52 26 58 20 58 C14 58 6 52 6 36 Z" fill="#ff6f91" stroke="#1d1d1f" stroke-width="2.5"/><path d="M20 8 L20 40" stroke="#c94f6d" stroke-width="2.5" stroke-linecap="round"/></svg><span class="hihi" role="status">slurp!</span>`
-      : '<span class="pirko" aria-hidden="true">🪶</span><span class="hihi" role="status">hihi!</span>');
-    liz = !liz;
-    el.classList.add('lechtani');
-    setTimeout(() => { el.classList.remove('lechtani'); el.querySelectorAll('.pirko, .pes, .jazyk, .hihi').forEach(x => x.remove()); }, 1300);
+    if ((e.clientY - r.top) / r.height < 0.88 || document.querySelector('.liz')) return;
+    document.body.insertAdjacentHTML('beforeend', `<div class="liz" role="status" aria-label="Pes olizuje nohy">
+      <svg class="liz-nohy" viewBox="0 0 220 130" aria-hidden="true">${CHODIDLA}</svg>
+      <span class="liz-pes" aria-hidden="true">🐶</span>
+      <svg class="liz-jazyk" viewBox="0 0 40 70" aria-hidden="true"><path d="M6 0 L34 0 L34 44 C34 62 26 68 20 68 C14 68 6 62 6 44 Z" fill="#ff6f91" stroke="#1d1d1f" stroke-width="2.5"/><path d="M20 8 L20 48" stroke="#c94f6d" stroke-width="2.5" stroke-linecap="round"/></svg>
+      <span class="liz-pusa" aria-hidden="true">👄</span>
+      <span class="liz-text t1">slurp!</span><span class="liz-text t2">slurrp!</span><span class="liz-text t3">*mlask* ahh</span>
+    </div>`);
+    zvukLizani();
+    const ov = document.querySelector('.liz');
+    const pryc = () => ov.remove();
+    ov.addEventListener('click', pryc);
+    setTimeout(pryc, 2600);
   });
   return el;
 }

@@ -32,43 +32,40 @@ button { font: inherit; color: inherit; }
 /* svlékání vrstev: bunda odjede doleva, mikina doprava */
 .postava.odkryt1 .z-bunda { transform: translateX(-78%) rotate(-14deg); }
 .postava.odkryt2 .z-mikina { transform: translateX(78%) rotate(12deg); }
-/* tickle my feet */
-.postava.lechtani { z-index: 20; transform-origin: 50% 96%; animation: priblizit 1.2s cubic-bezier(.3, 1.2, .4, 1) both; }
-.postava.lechtani > .telo, .postava.lechtani .z-boty { animation: vrtet .12s 6 .25s alternate ease-in-out; transform-origin: 50% 96%; }
-@keyframes priblizit { 0%, 100% { transform: none; } 20%, 80% { transform: scale(2.1) translateY(4%); } }
-@keyframes vrtet { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
-.pirko { position: absolute; z-index: 9; bottom: 0; left: 50%; font-size: calc(var(--w) * .1); pointer-events: none; animation: pirko 1.2s ease-in-out both; }
-@keyframes pirko { 0% { opacity: 0; transform: translate(-200%, -40%) rotate(-30deg); } 20% { opacity: 1; }
-  35% { transform: translate(-90%, -10%) rotate(20deg); } 50% { transform: translate(10%, -10%) rotate(-25deg); } 65% { transform: translate(-80%, -5%) rotate(20deg); }
-  80% { opacity: 1; transform: translate(20%, -10%) rotate(-20deg); } 100% { opacity: 0; transform: translate(120%, -60%) rotate(10deg); } }
-.hihi { position: absolute; z-index: 9; bottom: 9%; left: 62%; padding: 2px 6px; border-radius: 8px; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
-  font: 700 calc(var(--w) * .055)/1.2 system-ui, sans-serif; color: #1d1d1f; pointer-events: none; animation: hihi 1.2s ease-out both; }
-.pes { position: absolute; z-index: 9; bottom: -2%; left: -30%; font-size: calc(var(--w) * .16); pointer-events: none; animation: pes 1.2s ease-out both; }
-@keyframes pes { 0% { opacity: 0; transform: translateX(-60%); } 20%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(-60%); } }
-.jazyk { position: absolute; z-index: 9; bottom: 1%; left: 30%; width: calc(var(--w) * .14); pointer-events: none; transform-origin: 50% 0; animation: jazyk 1.2s ease-in-out both; }
-@keyframes jazyk { 0%, 20% { opacity: 0; transform: translate(-80%, 10%) rotate(-70deg) scaleY(.3); } 30% { opacity: 1; }
-  40% { transform: translate(-20%, -10%) rotate(-50deg) scaleY(1); } 52% { transform: translate(140%, -10%) rotate(-40deg) scaleY(1); }
-  64% { transform: translate(-20%, -10%) rotate(-50deg) scaleY(1); } 76% { opacity: 1; transform: translate(140%, -10%) rotate(-40deg) scaleY(1); }
-  100% { opacity: 0; transform: translate(-80%, 10%) rotate(-70deg) scaleY(.3); } }
-@keyframes hihi { 0%, 25% { opacity: 0; transform: scale(.5); } 40%, 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(-60%); } }
 
-/* ---------- veřejná stránka: klidné studio, Roman v dnešním fitu a nic víc ---------- */
-/* Jako focení na bílém papíře: světlé pozadí, měkký stín pod nohama, jeden serifový titulek. */
-.verejna { --inkoust: #26262b; --sedivka: #6d6f76; --pink: #ff8fb1; min-height: 100vh; min-height: 100svh;
-  font-family: 'Instrument Sans', system-ui, sans-serif; color: var(--inkoust); background: #e9ebee; }
-.studio { display: grid; justify-items: center; align-content: start; gap: 14px; min-height: 100vh; min-height: 100svh; padding: 32px var(--pad) 40px;
-  text-align: center; background: radial-gradient(ellipse 70% 55% at 50% 38%, #fafafa, transparent 70%), linear-gradient(#f1f2f4, #dfe2e6); }
-.znacka { justify-self: start; margin: 0; font: italic 400 1.6rem/1 'Instrument Serif', Georgia, serif; color: var(--inkoust); }
-.znacka::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-left: 3px; border-radius: 50%; background: var(--pink); }
-.otazka { max-width: 14ch; margin: 18px 0 4px; font: 400 clamp(2.4rem, 6.4vw, 4.8rem)/1.02 'Instrument Serif', Georgia, serif; letter-spacing: -.01em; }
-.fit { --fw: clamp(130px, 22svh, 250px); position: relative; display: grid; place-items: end center; width: calc(var(--fw) * 1.6); height: calc(var(--fw) * 2.6); margin: 0; }
-.fit::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: calc(var(--fw) * 1.05); height: 22px; transform: translateX(-50%);
-  background: radial-gradient(closest-side, rgba(0, 0, 0, .18), transparent); }
+/* ---------- veřejná stránka: galerijní plakát ---------- */
+/* Jako vizuál české galerie: bílý papír, švýcarský grotesk těsně u sebe, jeden červený blok, malé dvojjazyčné popisky. */
+.verejna { --papir: #f5f5f2; --inkoust: #141414; --cervena: #e5262d; --sedivka: #6b6b68; min-height: 100vh; min-height: 100svh;
+  font-family: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif; color: var(--inkoust); background: var(--papir); }
+.plakat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "hlavicka hlavicka" "otazka fit" "paticka fit";
+  grid-template-rows: auto 1fr auto; column-gap: clamp(20px, 3vw, 48px); min-height: 100vh; min-height: 100svh; padding: clamp(18px, 2.4vw, 32px); }
+.hlavicka { grid-area: hlavicka; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: start; gap: 16px; padding-bottom: 14px;
+  border-bottom: 2px solid var(--inkoust); font-size: .92rem; line-height: 1.15; }
+.hlavicka p { margin: 0; }
+.datum-cisla { font-weight: 500; font-variant-numeric: tabular-nums; }
+.znacka { font-weight: 700; letter-spacing: -.02em; }
+.dvojjazycne { justify-self: end; text-align: right; text-transform: uppercase; font-weight: 500; letter-spacing: .01em; }
+.otazka { grid-area: otazka; align-self: start; margin: clamp(18px, 3vw, 40px) 0 0; max-width: 8ch;
+  font: 500 clamp(3.2rem, 9.5vw, 10rem)/.88 'Inter Tight', 'Helvetica Neue', Arial, sans-serif; letter-spacing: -.055em; }
+/* červený blok jako fotka produktu na plakátu, Roman stojí uprostřed */
+.fit { grid-area: fit; --fw: clamp(120px, 26svh, 260px); position: relative; display: grid; place-items: center; margin: clamp(18px, 3vw, 40px) 0 0;
+  min-height: calc(var(--fw) * 2.9); background: var(--cervena); }
+.fit::after { content: ''; position: absolute; left: 50%; bottom: calc(50% - var(--fw) * 1.27); width: calc(var(--fw) * 1.05); height: 20px; transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .28), transparent); }
 .fit .postava { --w: var(--fw); z-index: 1; }
-/* visačka s datem: kulatý štítek s dírkou na provázek */
-.visacka { display: inline-flex; align-items: center; gap: 10px; margin: 18px 0 0; padding: 8px 16px 8px 12px; border-radius: 999px; background: #fff;
-  font-weight: 600; font-size: .95rem; box-shadow: 0 4px 14px rgba(0, 0, 0, .06); }
-.visacka::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--pink); }
+.paticka { grid-area: paticka; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding-top: 14px; border-top: 2px solid var(--inkoust); font-size: .92rem; line-height: 1.2; }
+.paticka p { margin: 0; }
+.paticka p:first-child { font-weight: 700; }
+.paticka p:first-child::first-letter { text-transform: uppercase; }
+.paticka span { color: var(--sedivka); }
+@media (max-width: 760px) {
+  .plakat { grid-template-columns: 1fr; grid-template-areas: "hlavicka" "otazka" "fit" "paticka"; grid-template-rows: auto; row-gap: 18px; }
+  .hlavicka { grid-template-columns: 1fr 1fr; }
+  .dvojjazycne { display: none; }
+  .znacka { justify-self: end; text-align: right; }
+  .otazka { margin-top: 6px; font-size: clamp(3rem, 15.5vw, 5rem); }
+  .fit { margin: 0; --fw: clamp(110px, 34vw, 170px); }
+}
 
 /* ---------- šatna: katalog ---------- */
 .satna { min-height: 100vh; background: var(--podklad); }
@@ -260,7 +257,6 @@ button { font: inherit; color: inherit; }
   html { scroll-behavior: auto; }
   .z { transition: none; }
   #poloha-stav.potvrzeno { animation: none; }
-  .postava.lechtani, .postava.lechtani > .telo, .postava.lechtani .z-boty, .pirko, .pes, .jazyk { animation: none; }
 }
 
 /* galerie outfitů: malé postavy vedle sebe */
@@ -273,3 +269,28 @@ button { font: inherit; color: inherit; }
 .galerie .radek { gap: 4px; justify-content: center; flex-wrap: wrap; }
 .galerie button { padding: 4px 8px; font-size: .78rem; }
 .galerie button[aria-pressed="true"] { background: #e03131; border-color: #e03131; color: #fff; }
+
+/* olizování nohou: přiblížená chodidla přes celou obrazovku */
+.liz { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: rgba(255, 255, 255, .7); backdrop-filter: blur(6px);
+  animation: liz-okno 2.6s ease both; cursor: pointer; overflow: hidden; }
+@keyframes liz-okno { 0% { opacity: 0; } 8%, 90% { opacity: 1; } 100% { opacity: 0; } }
+.liz-nohy { width: min(80vw, 520px); animation: liz-zoom 2.6s cubic-bezier(.3, 1.3, .4, 1) both, liz-cuk .1s 6 .6s alternate; }
+@keyframes liz-zoom { 0% { transform: scale(.3) translateY(40%); } 15%, 100% { transform: none; } }
+@keyframes liz-cuk { from { rotate: -2deg; } to { rotate: 2deg; } }
+.liz-pes { position: absolute; left: 50%; top: 50%; font-size: min(28vw, 180px); translate: -50% -50%; pointer-events: none; animation: liz-pes 2.6s ease-out both; }
+@keyframes liz-pes { 0% { transform: translate(-90vw, 80%); } 15%, 85% { transform: translate(0, 80%); } 100% { transform: translate(-90vw, 80%); } }
+.liz-jazyk { position: absolute; left: 50%; top: 50%; width: min(9vw, 56px); transform-origin: 50% 0; pointer-events: none; animation: liz-jazyk 2.6s ease-in-out both; }
+@keyframes liz-jazyk {
+  0%, 18% { opacity: 0; transform: translate(-180%, 20%) rotate(-80deg) scaleY(.2); }
+  22% { opacity: 1; transform: translate(-160%, 0) rotate(-60deg) scaleY(1); } 30% { transform: translate(40%, -40%) rotate(-100deg) scaleY(1.2); }
+  36% { transform: translate(-160%, 0) rotate(-60deg) scaleY(.4); } 44% { transform: translate(40%, -40%) rotate(-100deg) scaleY(1.2); }
+  50% { transform: translate(-160%, 0) rotate(-60deg) scaleY(.4); } 58% { opacity: 1; transform: translate(40%, -40%) rotate(-100deg) scaleY(1.2); }
+  64%, 100% { opacity: 0; transform: translate(-180%, 20%) rotate(-80deg) scaleY(.2); } }
+.liz-pusa { position: absolute; left: 50%; top: 22%; font-size: min(14vw, 90px); translate: -50% 0; opacity: 0; animation: liz-pusa 2.6s ease both; }
+@keyframes liz-pusa { 0%, 64% { opacity: 0; transform: scale(.4); } 68% { opacity: 1; transform: scale(1.3, .6); } 72% { transform: scale(.8, 1.3); }
+  76% { transform: scale(1.2, .7); } 80%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.liz-text { position: absolute; font: 900 clamp(1.4rem, 6vw, 2.6rem)/1 Archivo, 'Instrument Sans', sans-serif; color: #ff3d7f; -webkit-text-stroke: 1.5px #1d1d1f; opacity: 0; pointer-events: none; }
+.liz-text.t1 { left: 16%; top: 30%; rotate: -12deg; animation: liz-text 2.6s .5s both; }
+.liz-text.t2 { right: 14%; top: 36%; rotate: 10deg; animation: liz-text 2.6s 1s both; }
+.liz-text.t3 { left: 50%; bottom: 18%; translate: -50% 0; animation: liz-text 2.6s 1.7s both; }
+@keyframes liz-text { 0% { opacity: 0; transform: scale(.4); } 6% { opacity: 1; transform: scale(1.2); } 12%, 30% { opacity: 1; transform: none; } 40%, 100% { opacity: 0; transform: translateY(-30%); } }

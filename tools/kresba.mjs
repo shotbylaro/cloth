@@ -12,14 +12,15 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BARVA_HEX } from '../shared.js';
 
-const T = 'M76 22 C86 34 114 34 124 22 L152 30 L186 64 L164 94 L148 82 L148 190 L52 190 L52 82 L36 94 L14 64 L48 30 Z';
+// krátký rukáv visí přes celou horní paži těla (paže v kresbě je x 34–58), ať u ramen nekouká kůže
+const T = 'M76 22 C86 34 114 34 124 22 L154 30 L176 56 L180 112 L148 108 L148 190 L52 190 L52 108 L20 112 L24 56 L46 30 Z';
 const D = 'M76 22 C86 34 114 34 124 22 L152 30 L174 72 L190 152 L166 158 L150 92 L148 190 L52 190 L50 92 L34 158 L10 152 L26 72 L48 30 Z';
 const S = 'M74 20 C86 32 114 32 126 20 L156 28 L178 70 L194 156 L168 162 L152 96 L152 190 L48 190 L48 96 L32 162 L6 156 L22 70 L44 28 Z';
 const TILKO = 'M74 16 L86 16 C90 52 110 52 114 16 L126 16 C128 50 142 62 150 70 L150 190 L50 190 L50 70 C58 62 72 50 74 16 Z';
 const VESTA = 'M72 18 L90 22 L100 40 L110 22 L128 18 C132 48 148 58 154 64 L154 190 L46 190 L46 64 C52 58 68 48 72 18 Z';
 // tvar, okraj rukávů (x), konec rukávu pro lampasy [x1 y1 x2 y2] vlevo, manžety
 const TVARY = {
-  kratky: { d: T, bok: 52, lampas: [48, 32, 24, 76], manzety: [] },
+  kratky: { d: T, bok: 52, lampas: [46, 32, 22, 110], manzety: [] },
   dlouhy: { d: D, bok: 50, lampas: [48, 32, 22, 154], manzety: [[10, 152, 34, 158], [166, 158, 190, 152]] },
   siroky: { d: S, bok: 48, lampas: [44, 30, 19, 158], manzety: [[6, 156, 32, 162], [168, 162, 194, 156]] },
   tilko: { d: TILKO, bok: 0, lampas: null, manzety: [] },
