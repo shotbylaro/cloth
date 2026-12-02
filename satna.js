@@ -259,7 +259,7 @@ function vykresliSatnik() {
     const l = limit(k);
     const stav = l == null ? 'nepere se' : jeSpinavy(k, denik) ? '<span class="v-kosi">v koši</span>' : `${noseno(k, denik)}/${l}× od praní`;
     return `<li><button type="button" class="ukaz" data-id="${k.id}" aria-label="Skutečná fotka: ${k.nazev}"><img src="${k.obrazek}" data-id="${k.id}" alt=""></button>`
-      + `<span>${k.kod ? `<b>${k.kod}</b> ` : ''}${k.znacka ? `<strong class="znacka">${k.znacka}</strong> ` : ''}${k.nazev}</span><small>${KATEGORIE[k.kategorie] ?? TYPY[k.typ].nazev}, ${stav}</small></li>`;
+      + `<span>${k.kod ? `<b>${k.kod}</b> ` : ''}${k.znacka ? `${k.znacka} ` : ''}${k.nazev}</span><small>${KATEGORIE[k.kategorie] ?? TYPY[k.typ].nazev}, ${stav}</small></li>`;
   };
   $('satnik').innerHTML = rozdelit
     ? Object.keys(TYPY).filter(typ => obleceni.some(k => k.typ === typ)).map(typ => {
@@ -352,7 +352,7 @@ $('obsah').addEventListener('click', async e => {
   if (!k) return;
   try {
     $('foto-img').src = await fotoUrl(k);
-    $('foto-popis').innerHTML = `<b>${k.kod}</b> ${k.znacka ? `<strong class="znacka">${k.znacka}</strong> ` : ''}${k.nazev}${k.popis ? `<span class="popis-kusu">${k.popis}</span>` : ''}<small>${KATEGORIE[k.kategorie] ?? TYPY[k.typ].nazev}`
+    $('foto-popis').innerHTML = `<b>${k.kod}</b> ${k.znacka ? `${k.znacka} ` : ''}${k.nazev}${k.popis ? `<span class="popis-kusu">${k.popis}</span>` : ''}<small>${KATEGORIE[k.kategorie] ?? TYPY[k.typ].nazev}`
       + `${k.material ? `, ${k.material}` : ''}, praní ${k.prani.teplota} °C</small>`;
     $('b-do-kose').dataset.id = k.id;
     $('b-do-kose').disabled = jeSpinavy(k, denik);
@@ -398,6 +398,26 @@ $('kusy').addEventListener('click', e => {
   prepocitej();
   vykresliPicker();
 });
+
+// Na počítači je karta trendu plovoucí okno: chytneš ji za lištu a přesuneš, „–“ ji zmenší. Pozice se pamatuje.
+{
+  const okno = $('trend-okno');
+  const pozice = ls.get('okno');
+  if (pozice) Object.assign(okno.style, { left: `${pozice.x}px`, top: `${pozice.y}px`, right: 'auto', bottom: 'auto' });
+  okno.classList.toggle('zmensene', !!ls.get('okno-mini'));
+  $('okno-lista').addEventListener('pointerdown', e => {
+    if (e.target.closest('button') || !matchMedia('(min-width: 861px)').matches) return;
+    const r = okno.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+    const tah = m => {
+      const x = Math.max(0, Math.min(innerWidth - r.width, m.clientX - dx)), y = Math.max(0, Math.min(innerHeight - 40, m.clientY - dy));
+      Object.assign(okno.style, { left: `${x}px`, top: `${y}px`, right: 'auto', bottom: 'auto' });
+    };
+    const pust = () => { removeEventListener('pointermove', tah); const q = okno.getBoundingClientRect(); ls.set('okno', { x: q.left, y: q.top }); };
+    addEventListener('pointermove', tah);
+    addEventListener('pointerup', pust, { once: true });
+  });
+  $('b-okno-mini').onclick = () => { ls.set('okno-mini', !ls.get('okno-mini') || null); okno.classList.toggle('zmensene', !!ls.get('okno-mini')); };
+}
 
 // ---------- ranní checklist ----------
 // Kusy dnešního fitu a věci s sebou. Odškrtnutí platí jen dnes (satna.check), vlastní věci se pamatují (satna.veci).
