@@ -132,7 +132,7 @@ button { font: inherit; color: inherit; }
 .fotky-dole { display: inline-flex; min-width: 48px; padding: 10px 12px; }
 .fotky-dole[aria-pressed="true"] { background: var(--cerna); color: #fff; }
 /* dock: tlačítka jsou pořád dole uprostřed, na počítači i na mobilu */
-.k-rano .ovladani { position: fixed; left: 50%; bottom: 16px; z-index: 40; transform: translateX(-50%); padding: 10px 12px; border: 1px solid var(--linka); border-radius: 14px;
+.k-rano .ovladani { position: fixed; left: 50%; bottom: 16px; z-index: 40; transform: translateX(-50%); flex-wrap: nowrap; width: max-content; max-width: calc(100vw - 24px); padding: 10px 12px; border: 1px solid var(--linka); border-radius: 14px;
   background: rgba(255, 255, 255, .92); backdrop-filter: blur(8px); box-shadow: 0 10px 30px rgba(0, 0, 0, .15); }
 .satna { padding-bottom: 100px; }
 /* plovoucí okno s trendem a předlohou (na počítači), na mobilu normálně v toku */
@@ -250,8 +250,9 @@ button { font: inherit; color: inherit; }
   .rano { grid-template-columns: minmax(0, 1fr); }
   .rano .postava { --w: 150px; }
   /* ráno mají tlačítka být pořád po ruce */
-  .k-rano .ovladani { left: 0; right: 0; bottom: 0; transform: none; justify-content: center; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  .k-rano .ovladani { left: 0; right: 0; bottom: 0; transform: none; width: auto; max-width: none; gap: 6px; justify-content: center; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
     border-radius: 0; border-width: 1px 0 0; background: #fff; box-shadow: none; }
+  .k-rano .ovladani .tag { padding: 10px 8px; font-size: .82rem; white-space: nowrap; transform: none; }
   .satna { padding-bottom: 90px; }
   .satna .hlaska { bottom: 96px; }
 }
@@ -261,3 +262,14 @@ button { font: inherit; color: inherit; }
   #poloha-stav.potvrzeno { animation: none; }
   .postava.lechtani, .postava.lechtani > .telo, .postava.lechtani .z-boty, .pirko, .pes, .jazyk { animation: none; }
 }
+
+/* galerie outfitů: malé postavy vedle sebe */
+.galerie { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 16px; }
+.galerie > li { display: grid; justify-items: center; gap: 6px; font-size: .8rem; text-align: center; min-width: 0; }
+.galerie > li.drobne { grid-column: 1 / -1; justify-items: start; text-align: left; }
+.galerie .postava { --w: 100px; }
+.galerie p { margin: 0; overflow-wrap: anywhere; }
+.galerie .spinave { color: #c92a2a; }
+.galerie .radek { gap: 4px; justify-content: center; flex-wrap: wrap; }
+.galerie button { padding: 4px 8px; font-size: .78rem; }
+.galerie button[aria-pressed="true"] { background: #e03131; border-color: #e03131; color: #fff; }

@@ -317,7 +317,7 @@ $('tip-zapomenute').addEventListener('click', e => {
   hlaska(`${k.kod} ${k.nazev} je zamčený v outfitu 🔒`);
 });
 
-const vykresli = () => { vykresliKos(); vykresliDenik(); vykresliSatnik(); vykresliTipy(); };
+const vykresli = () => { vykresliGalerie(); vykresliKos(); vykresliDenik(); vykresliSatnik(); vykresliTipy(); };
 
 // Skutečné fotky bez pozadí jsou jen tady v šatně, všude jinde je kresba. Fotka je velká (~1 MB), stahuje se až když je potřeba.
 const fotoUrl = async k => (k.fotoUrl ??= k.foto ? await blobUrl(k.foto) : k.obrazek);
@@ -461,6 +461,78 @@ $('f-vec').onsubmit = e => {
   vykresliChecklist();
 };
 
+// ---------- galerie outfitů ----------
+// Uložené outfity jsou v deníku (denik.outfity): s „na“ je to fit připravený na ten den, s „oblibeny“ trvalý oblíbený.
+// Web z deníku bere jen dnešní den, takže galerie zůstává soukromá.
+const zitra = () => { const d = new Date(); d.setDate(d.getDate() + 1); return dnes(d); };
+const kusyFitu = () => Object.values(outfit).filter(Boolean).map(k => k.id);
+const pripraveny = datum => (denik.outfity ?? []).find(o => o.na === datum);
+
+function vykresliGalerie() {
+  // staré připravené, které nejsou oblíbené, už nejsou potřeba
+  const fity = (denik.outfity ?? []).filter(o => o.oblibeny || (o.na ?? '') >= dnes())
+    .sort((a, b) => (a.na ?? '9').localeCompare(b.na ?? '9'));
+  const el = $('galerie');
+  if (!fity.length) { el.innerHTML = '<li class="drobne">Zatím prázdno. Slož fit nahoře a dej „Na zítra“ nebo ♥.</li>'; return; }
+  el.replaceChildren(...fity.map(o => {
+    const li = document.createElement('li');
+    const kusy = o.kusy.map(id => mapa[id]).filter(Boolean);
+    const spinave = kusy.filter(k => jeSpinavy(k, denik));
+    li.append(postava(kusy));
+    li.insertAdjacentHTML('beforeend', `<p><b>${o.na ? (o.na === dnes() ? 'na dnešek' : `na ${fmt(o.na)}`) : 'oblíbený'}</b>
+      ${kusy.map(k => k.kod).join(' ')}${spinave.length ? `<br><span class="spinave">v koši: ${spinave.map(k => k.kod).join(' ')}</span>` : ''}</p>
+      <div class="radek">
+        <button type="button" data-oblect="${o.id}">Obléct</button>
+        <button type="button" data-srdce="${o.id}" aria-pressed="${!!o.oblibeny}" aria-label="Oblíbený">♥</button>
+        <button type="button" data-smazat="${o.id}" aria-label="Smazat outfit">✕</button>
+      </div>`);
+    return li;
+  }));
+}
+
+// Načte uložený fit do pickeru a zamkne ho, ať ho Znovu nepřepíše.
+function oblect(o) {
+  for (const t of Object.keys(TYPY)) { delete zamcene[t]; delete outfit[t]; }
+  for (const k of o.kusy.map(id => mapa[id]).filter(Boolean)) outfit[k.typ] = zamcene[k.typ] = k;
+  prepocitej();
+  vykresliPicker();
+  $('picker-postava').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function ulozFit(zmena, zprava, text) {
+  try {
+    denik = await uprav(data => { data.outfity ??= []; zmena(data.outfity, data); }, zprava);
+    vykresliGalerie();
+    hlaska(text);
+  } catch (e) { chyba(e); }
+}
+$('b-na-zitra').onclick = () => {
+  const kusy = kusyFitu(), na = zitra();
+  if (!kusy.length) return hlaska('Nejdřív něco vyber.');
+  ulozFit((fity, data) => {
+    // na jeden den jen jeden připravený fit, dřívější (když není oblíbený) zmizí
+    data.outfity = fity.flatMap(o => o.na !== na ? [o] : o.oblibeny ? [{ ...o, na: undefined }] : []);
+    data.outfity.push({ id: `${Date.now()}`, kusy, na });
+  }, `outfit na ${na}`, `Připraveno na ${fmt(na)}. Ráno ho tu najdeš ✔`);
+};
+$('b-do-galerie').onclick = () => {
+  const kusy = kusyFitu();
+  if (!kusy.length) return hlaska('Nejdřív něco vyber.');
+  const k = kusy.join();
+  if ((denik.outfity ?? []).some(o => o.oblibeny && o.kusy.join() === k)) return hlaska('Tenhle už v oblíbených je ♥');
+  ulozFit(fity => fity.push({ id: `${Date.now()}`, kusy, oblibeny: true }), 'oblíbený outfit', 'Uloženo mezi oblíbené ♥');
+};
+$('galerie').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  const id = b?.dataset.oblect ?? b?.dataset.srdce ?? b?.dataset.smazat;
+  const o = id && denik.outfity?.find(x => x.id === id);
+  if (!o) return;
+  if (b.dataset.oblect) return oblect(o);
+  if (b.dataset.srdce) return ulozFit(fity => { const x = fity.find(f => f.id === id); if (x) x.oblibeny = !x.oblibeny || undefined; },
+    'oblíbený outfit', o.oblibeny ? 'Z oblíbených pryč' : 'Uloženo mezi oblíbené ♥');
+  ulozFit((fity, data) => { data.outfity = fity.filter(f => f.id !== id); }, 'smazaný outfit', 'Smazáno');
+});
+
 // ---------- ovládání ----------
 $('b-znovu').onclick = () => {
   const ted = klic(outfit);
@@ -585,6 +657,9 @@ async function otevri() {
   pocasi = await nactiPocasi().catch(e => (chyba(e), null));
   vykresliPocasi();
   vylosuj();
+  // fit připravený od včera má přednost před losováním
+  const pripr = pripraveny(dnes());
+  if (pripr) { oblect(pripr); window.scrollTo(0, 0); hlaska('Tohle sis připravil včera. Sedí? Dej „Dnes nosím tohle“.'); }
   vykresli();
   vykresliVkus();
   // den z odkazu v kalendáři (:target na prvek vložený až po načtení nesedí, proto třída)

@@ -52,6 +52,8 @@
         <div class="ovladani">
           <button class="tag" style="--c: var(--zluta); --r: -3deg" id="b-znovu">Znovu</button>
           <button class="tag" style="--c: var(--zelena); --r: 2deg" id="b-nosim">Dnes nosím tohle</button>
+          <button class="tag" style="--c: var(--modra, #a5d8ff); --r: -2deg" id="b-na-zitra" title="Připravit tenhle outfit na zítřek">Na zítra</button>
+          <button class="tag" style="--c: var(--ruzova, #ffc9de); --r: 3deg" id="b-do-galerie" title="Uložit do oblíbených outfitů">♥</button>
           <button type="button" class="tag fotky-dole" id="b-fotky-dole" aria-pressed="false" aria-label="Skutečné fotky">📷</button>
         </div>
       </div>
@@ -70,6 +72,12 @@
       <summary>Upravit ručně a zamknout kus</summary>
       <div class="sloty" id="sloty"></div>
     </details>
+  </section>
+
+  <section class="karta k-galerie">
+    <h2>Galerie outfitů</h2>
+    <p class="drobne">„Na zítra“ připraví fit předem, ráno ho šatna ukáže sama. ♥ ho uloží mezi oblíbené.</p>
+    <ul class="galerie" id="galerie"></ul>
   </section>
 
   <section class="karta k-kos">
