@@ -124,16 +124,39 @@ export function kresba(karta) {
   }
   const tvar = TVARY[HORNI[k.strih]];
   if (!tvar) throw new Error(`${karta.id}: neznámý střih ${k.strih}`);
-  // Mikina a bunda mají nad sebou 50 jednotek navíc (viewBox od y −50), kapuce tam leží za hlavou jako v reálu.
-  const nahore = ['mikina', 'bunda'].includes(karta.typ) ? 50 : 0;
-  const kapuce = ['kapuce', 'kapuce-zip', 'bunda-kapuce'].includes(k.strih) && nahore
-    ? `<path d="M54 34 C40 8 54 -24 100 -26 C146 -24 160 8 146 34 Z" fill="${dt}" ${OBRYS}/>` + cara('M66 30 C58 8 70 -12 100 -14 C130 -12 142 8 134 30', '#000', 5, 0.18)
-    : ['kapuce', 'kapuce-zip', 'bunda-kapuce'].includes(k.strih) ? `<path d="M64 32 C54 -6 146 -6 136 32 Z" fill="${dt}" ${OBRYS}/>` : '';
-  const manzety = tvar.manzety.map(([x1, y1, x2, y2]) => cara(`M${x1} ${y1} L${x2} ${y2}`, dt, 9)).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${-nahore} 200 ${200 + nahore}" width="200" height="${200 + nahore}">`
-    + `<defs><clipPath id="o"><path d="${tvar.d}"/></clipPath></defs>${kapuce}<path d="${tvar.d}" fill="${h}"/>`
-    + `<g clip-path="url(#o)">${vzor(k.vzor, dop, 200, 200, tvar)}${svetlo('M64 58 C60 100 62 140 66 182')}${cara('M138 70 C142 110 140 150 136 182', '#000', 8, 0.1)}${naLatce(k.strih, dt)}</g>`
-    + `${manzety}${potisk(k, dop)}<path d="${tvar.d}" fill="none" ${OBRYS}/>${nadLatkou(k.strih, h, dt)}</svg>`;
+  // Vršky se kreslí přímo v souřadnicích img/telo.svg (200 × 500), výřez y 40–280: rukávy sedí na pažích, trup na trupu.
+  // Každá další vrstva je o kus širší a delší (triko 0, mikina 4, bunda 8), ať horní kryje spodní.
+  const o = { triko: 0, mikina: 4, bunda: 8 }[karta.typ] ?? 0;
+  const lem = 252 + o;
+  // Detaily (kapsy, potisk, zipy, límce, kapuce) zůstaly kreslené pro trup 200 × 200 (výstřih y 22, lem y 190), transformace je posadí na tělo.
+  const sy = (lem - 96) / 168;
+  const T = `transform="translate(0 ${(96 - 22 * sy).toFixed(2)}) scale(1 ${sy.toFixed(4)})"`;
+  const rukav = { kratky: 'kratky', dlouhy: 'dlouhy', siroky: 'dlouhy' }[HORNI[k.strih]] ?? null;
+  const levy = rukav === 'dlouhy'
+    ? [[56 - o / 2, 101 - o / 2], [40 - o, 114], [33 - o, 150], [26 - o, 242], [48 - o / 2, 248], [52 - o, 172], [52 - o, lem]]
+    : [[56 - o / 2, 101 - o / 2], [40 - o, 114], [31 - o, 158], [54, 153], [52 - o, 162], [52 - o, lem]];
+  const bod = ([x, y]) => `${+x.toFixed(1)} ${+y.toFixed(1)}`;
+  const obrys = rukav
+    ? `M76 96 L${levy.map(bod).join(' L')} L${[...levy].reverse().map(([x, y]) => bod([200 - x, y])).join(' L')} L124 96 C114 108 86 108 76 96 Z`
+    : null;
+  // tílko a vesta nemají rukávy, jejich tvar je pořád ve starých souřadnicích
+  const tvarEl = obrys ? `<path d="${obrys}"/>` : `<path d="${tvar.d}" ${T}/>`;
+  const plocha = barva => tvarEl.replace('/>', ` fill="${barva}"/>`);
+  const cary = tvarEl.replace('/>', ` fill="none" ${OBRYS}/>`);
+  const kapuce = ['kapuce', 'kapuce-zip', 'bunda-kapuce'].includes(k.strih)
+    ? `<g ${T}><path d="M54 34 C40 8 54 -24 100 -26 C146 -24 160 8 146 34 Z" fill="${dt}" ${OBRYS}/>${cara('M66 30 C58 8 70 -12 100 -14 C130 -12 142 8 134 30', '#000', 5, 0.18)}</g>` : '';
+  const zrcadlo = d => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${+(200 - x).toFixed(1)} ${y}`);
+  const obeStrany = (d, ...args) => cara(d, ...args) + cara(zrcadlo(d), ...args);
+  const lampas = rukav === 'dlouhy' ? `M${48 - o} 108 L${29 - o} 238` : `M${48 - o} 108 L${36 - o} 154`;
+  const rukavy = rukav === 'dlouhy'
+    ? obeStrany(`M${26 - o} 242 L${48 - o / 2} 248`, dt, 9) + obeStrany(`M${48 - o / 2} 244 L${54 - o} 170`, '#1b1b1b', 3)
+    : rukav ? obeStrany(`M${54 - o} 152 L${54 - o} 168`, '#1b1b1b', 2.5, 0.5) : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 40 200 240" width="200" height="240">`
+    + `<defs><clipPath id="o">${tvarEl}</clipPath></defs>${kapuce}${plocha(h)}`
+    + `<g clip-path="url(#o)"><g ${T}>${vzor(k.vzor, dop, 200, 220, { ...tvar, bok: 52 - o, lampas: null })}${svetlo('M64 58 C60 100 62 140 66 182')}`
+    + `${cara('M138 70 C142 110 140 150 136 182', '#000', 8, 0.1)}${naLatce(k.strih, dt)}</g>`
+    + `${k.vzor === 'lampasy' && rukav ? obeStrany(lampas, dop, 7) : ''}</g>`
+    + `${rukavy}<g ${T}>${potisk(k, dop)}</g>${cary}<g ${T}>${nadLatkou(k.strih, h, dt)}</g></svg>`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

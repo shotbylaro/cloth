@@ -18,18 +18,16 @@ button { font: inherit; color: inherit; }
 /* ---------- postavička (web i šatna) ---------- */
 .postava { --w: 240px; position: relative; width: var(--w); aspect-ratio: 2 / 5; flex: none; }
 .postava > .telo { position: absolute; inset: 0; width: 100%; height: 100%; }
-.postava > .hlava { position: absolute; left: 30%; width: 40%; top: 0; height: 19%; object-fit: contain; z-index: 6; }
+/* hlava kousek níž: krátký krk, brada skoro na výstřihu */
+.postava > .hlava { position: absolute; left: 30%; width: 40%; top: 2.5%; height: 19%; object-fit: contain; z-index: 6; }
 .z { position: absolute; transition: transform .35s cubic-bezier(.2, 1.4, .4, 1); }
 .z > img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 0; }
 .z-boty > img { object-position: 50% 100%; }
 .z-kalhoty { left: 20%; width: 60%; top: 47%; height: 43%; z-index: 1; }
 .z-boty    { left: 12%; width: 76%; top: 88%; height: 12%; z-index: 1; }
-/* triko: tvar trupu v kresbě (x 52–148 z 200) = trup těla (x 52–148 z 200), proto plná šířka a čtverec 240 × 240 z 240 × 600 */
-.z-triko   { left: 0; width: 100%; top: 14.8%; height: 40%; z-index: 2; }
-.z-mikina  { left: -1%; width: 102%; top: 14.2%; height: 40.8%; z-index: 3; }
-.z-bunda   { left: -4%; width: 108%; top: 13.6%; height: 43.2%; z-index: 4; }
-/* kresba mikiny a bundy má nad ramenem 50 z 250 jednotek na kapuci za hlavou: obrázek o čtvrtinu vyšší, posunutý nahoru (zóna je čtverec) */
-.z-mikina > img:not([data-foto]), .z-bunda > img:not([data-foto]) { height: 125%; margin-top: -25%; }
+/* vršky jsou kreslené v souřadnicích těla (img/telo.svg, y 40–280 z 500), takže všechny tři vrstvy mají stejný box jako tělo */
+.z-triko, .z-mikina, .z-bunda { left: 0; width: 100%; top: 8%; height: 48%; }
+.z-triko { z-index: 2; } .z-mikina { z-index: 3; } .z-bunda { z-index: 4; }
 .vrstva { filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .12)); }
 /* Spodní vrstva není vidět, dokud ji horní nepustí (jako v reálu). Schová se až po návratu horní vrstvy (.35 s). */
 .z-triko, .z-mikina { transition: transform .35s cubic-bezier(.2, 1.4, .4, 1), visibility 0s; }

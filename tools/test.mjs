@@ -120,7 +120,7 @@ const strihy = ['triko', 'dlouhy', 'tilko', 'polo', 'polo-dlouhy', 'svetr', 'mik
 for (const strih of strihy) {
   for (const vzor of [undefined, 'pruhy', 'svisle', 'kostka', 'fleky', 'pulka', 'rukavy', 'lampasy', 'prosivani']) {
     const svg = kresba({ id: 'x', barva: 'cerna', kresba: { strih, vzor, doplnek: 'ruzova', potisk: 'velky', text: 'A&B' } });
-    assert.match(svg, /^<svg [^>]*viewBox="0 0 \d+ \d+"/, `${strih}/${vzor}`);
+    assert.match(svg, /^<svg [^>]*viewBox="0 \d+ \d+ \d+"/, `${strih}/${vzor}`);
     assert.ok(!/undefined|NaN/.test(svg), `${strih}/${vzor}: díra v SVG`);
     assert.equal((svg.match(/</g) ?? []).length, (svg.match(/>/g) ?? []).length, `${strih}/${vzor}: rozbité značky`);
   }
