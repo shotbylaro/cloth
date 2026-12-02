@@ -95,6 +95,7 @@
 
   <section class="karta k-satnik">
     <h2>Šatník</h2>
+    <button type="button" class="jiny" id="b-rozdelit" aria-pressed="false">Rozdělit podle typu</button>
     <ul class="satnik" id="satnik"></ul>
   </section>
 
@@ -114,7 +115,7 @@
     <p><b>Poloha</b> pro předpověď. Uloží se jen v tomhle prohlížeči a jde jen do Open-Meteo, na web ani do repa nikdy.</p>
     <div class="radek">
       <button id="b-poloha">Použít moji polohu</button>
-      <input id="poloha" placeholder="nebo ručně: 50.08, 14.42" aria-label="Zeměpisná šířka a délka">
+      <input id="poloha" placeholder="nebo město: Jihlava, Praha 5…" aria-label="Město nebo souřadnice">
       <button id="b-poloha-ulozit">Uložit</button>
     </div>
     <p id="poloha-stav"></p>

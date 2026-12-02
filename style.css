@@ -168,7 +168,14 @@ button { font: inherit; color: inherit; }
 .volba-nic { padding: 6px 10px; border: 1px solid var(--linka); border-radius: 6px; background: #fff; cursor: pointer; font-size: .85rem; }
 .volba-nic[aria-pressed="true"] { background: var(--cerna); color: #fff; }
 .slot-kat { margin: 10px 0 6px; font-weight: 700; font-size: .85rem; color: var(--seda); }
-.pas-kusu { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; }
+.sloty, .slot, .k-rano, .rano-vysledek, .seznam-fitu li { min-width: 0; }
+/* řada kusů jako kolečko: posouvá se prstem uvnitř karty, stránka zůstane na šířku obrazovky */
+.pas-kusu { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; padding: 2px 2px 8px; scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch; mask-image: linear-gradient(90deg, #000 88%, transparent); }
+.seznam-fitu li { flex-wrap: wrap; }
+.rucne-pas { flex-basis: 100%; }
+.satnik-nadpis { grid-column: 1 / -1; display: block !important; margin-top: 10px; font-weight: 800; }
+#b-rozdelit { margin-bottom: 6px; }
 .volba { flex: none; display: grid; justify-items: center; gap: 4px; width: 76px; padding: 4px; border: 2px solid transparent; border-radius: 8px; background: none; cursor: pointer;
   font-size: .75rem; scroll-snap-align: start; }
 .volba img { width: 64px; height: 64px; padding: 4px; border-radius: 6px; background: var(--plocha); object-fit: contain; }

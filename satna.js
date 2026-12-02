@@ -170,11 +170,14 @@ function vykresliPicker() {
   $('b-bez-barev').hidden = !barvy.length;
   $('trend').innerHTML = trendKarta(nejlepsiLook(outfit, looky), 'Nic z trendů. Zkus Znovu nebo jinou barvu.');
   // nákupní seznam: u každého kusu zámek (zůstane při „Znovu“) a „jiný“ (vymění jen tenhle kus, ostatní nechá)
-  $('kusy').innerHTML = `<ul class="seznam-fitu">${Object.keys(TYPY).filter(typ => typ in outfit).map(typ => {
+  $('kusy').innerHTML = `<ul class="seznam-fitu">${Object.keys(TYPY).filter(typ => typ in outfit && obleceni.some(k => k.typ === typ)).map(typ => {
     const k = outfit[typ], z = typ in zamcene;
     return `<li>${k ? `<button type="button" class="ukaz" data-id="${k.id}"><img src="${k.obrazek}" data-id="${k.id}" alt=""><span><b>${k.kod}</b> ${k.nazev}</span></button>` : `<span class="bez-kusu">${TYPY[typ].nazev}: nic</span>`}
       <button type="button" class="zamek" data-zamek-fit="${typ}" aria-pressed="${z}" aria-label="${z ? 'Odemknout' : 'Zamknout'}: ${TYPY[typ].nazev}">${z ? '🔒' : '🔓'}</button>
-      <button type="button" class="jiny" data-jiny="${typ}">jiný</button></li>`;
+      <button type="button" class="jiny" data-jiny="${typ}">jiný</button>
+      <button type="button" class="jiny" data-rucne="${typ}" aria-expanded="${rucne === typ}">ručně</button>
+      ${rucne === typ ? `<div class="pas-kusu rucne-pas">${obleceni.filter(x => x.typ === typ).map(x => `<button type="button" class="volba${jeSpinavy(x, denik) ? ' v-kosi-kus' : ''}" data-vyber-fit="${x.id}"
+        aria-pressed="${k?.id === x.id}" title="${x.nazev}"><img src="${x.obrazek}" data-id="${x.id}" alt=""><b>${x.kod}</b></button>`).join('')}</div>` : ''}</li>`;
   }).join('')}</ul>`;
   const navic = vrstvyNavic(obleceni, denik, pocasi ?? NAHRADNI, outfit);
   $('vrstvy').innerHTML = navic.length ? `<h3>Vrstvy navíc</h3><ul>${navic.map(v => `<li>${v}</li>`).join('')}</ul>` : '';
@@ -247,14 +250,25 @@ function vykresliDenik() {
     ${d.poznamka ? `<p>${esc(d.poznamka)}</p>` : ''}${rozlozeno(outfitDne(d))}</li>`).join('') : '<li>Zatím prázdný.</li>';
 }
 
+// Šatník: všechno v jednom seznamu, nebo tlačítkem rozdělené podle typu (pamatuje si prohlížeč).
 function vykresliSatnik() {
-  $('satnik').innerHTML = obleceni.map(k => {
+  const rozdelit = !!ls.get('rozdelit');
+  $('b-rozdelit').setAttribute('aria-pressed', rozdelit);
+  $('b-rozdelit').textContent = rozdelit ? 'Všechno dohromady' : 'Rozdělit podle typu';
+  const polozka = k => {
     const l = limit(k);
     const stav = l == null ? 'nepere se' : jeSpinavy(k, denik) ? '<span class="v-kosi">v koši</span>' : `${noseno(k, denik)}/${l}× od praní`;
     return `<li><button type="button" class="ukaz" data-id="${k.id}" aria-label="Skutečná fotka: ${k.nazev}"><img src="${k.obrazek}" data-id="${k.id}" alt=""></button>`
       + `<span>${k.kod ? `<b>${k.kod}</b> ` : ''}${k.nazev}</span><small>${KATEGORIE[k.kategorie] ?? TYPY[k.typ].nazev}, ${stav}</small></li>`;
-  }).join('');
+  };
+  $('satnik').innerHTML = rozdelit
+    ? Object.keys(TYPY).filter(typ => obleceni.some(k => k.typ === typ)).map(typ => {
+      const skupiny = Object.entries(Object.groupBy(obleceni.filter(k => k.typ === typ), k => k.kategorie ?? typ));
+      return skupiny.map(([kat, kusy]) => `<li class="satnik-nadpis">${KATEGORIE[kat] ?? TYPY[typ].nazev} <small>${kusy.length}</small></li>${kusy.map(polozka).join('')}`).join('');
+    }).join('')
+    : obleceni.map(polozka).join('');
 }
+$('b-rozdelit').onclick = () => { ls.set('rozdelit', !ls.get('rozdelit') || null); vykresliSatnik(); };
 
 // Tipy: rada ke dni, zapomenuté kusy (střídají se každý den) a pár čísel. Všechno jen tady, na web nic z toho nejde.
 const losDne = id => [...(id + dnes())].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -360,7 +374,8 @@ $('b-do-kose').onclick = async () => {
   } catch (e) { chyba(e); }
 };
 
-// Zámek a „jiný“ přímo v seznamu fitu.
+// Zámek, „jiný“ a „ručně“ (výběr jen toho kusu, vybraný se zamkne) přímo v seznamu fitu.
+let rucne = null; // typ, u kterého je otevřený ruční výběr
 $('kusy').addEventListener('click', e => {
   const z = e.target.closest('[data-zamek-fit]')?.dataset.zamekFit;
   if (z) {
@@ -368,6 +383,10 @@ $('kusy').addEventListener('click', e => {
     prepocitej();
     return vykresliPicker();
   }
+  const r = e.target.closest('[data-rucne]')?.dataset.rucne;
+  if (r) { rucne = rucne === r ? null : r; return vykresliPicker(); }
+  const vyber = mapa[e.target.closest('[data-vyber-fit]')?.dataset.vyberFit];
+  if (vyber) { outfit[vyber.typ] = zamcene[vyber.typ] = vyber; rucne = null; prepocitej(); return vykresliPicker(); }
   const typ = e.target.closest('[data-jiny]')?.dataset.jiny;
   if (!typ) return;
   // ostatní kusy dočasně zamknout, ať se mění jen tenhle; vybere nejlepší jinou kombinaci podle barev a trendů
@@ -479,10 +498,27 @@ async function ulozPolohu(lat, lon) {
 $('b-poloha').onclick = () => navigator.geolocation.getCurrentPosition(
   p => ulozPolohu(p.coords.latitude, p.coords.longitude),
   e => hlaska(`Polohu nemám: ${e.message}`));
-$('b-poloha-ulozit').onclick = () => {
-  const [lat, lon] = $('poloha').value.split(',').map(Number);
-  if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return hlaska('Zadej to jako „50.08, 14.42“.');
-  ulozPolohu(lat, lon);
+// Poloha: souřadnice, nebo název místa („Jihlava“, „Praha 5“). Název se dohledá přes geokódování Open-Meteo.
+async function najdiMisto(text) {
+  for (const dotaz of [text, text.replace(/[\s\d-]+$/, '')]) {
+    if (!dotaz) continue;
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(dotaz)}&count=1&language=cs&format=json`);
+    const m = r.ok ? (await r.json()).results?.[0] : null;
+    if (m) return m;
+  }
+  return null;
+}
+$('b-poloha-ulozit').onclick = async () => {
+  const text = $('poloha').value.trim();
+  const [lat, lon] = text.split(',').map(Number);
+  if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return ulozPolohu(lat, lon);
+  if (!text) return hlaska('Napiš město, třeba Jihlava, nebo souřadnice „50.08, 14.42“.');
+  try {
+    const m = await najdiMisto(text);
+    if (!m) return hlaska(`„${text}“ jsem nenašel. Zkus jen město, třeba Praha.`);
+    await ulozPolohu(m.latitude, m.longitude);
+    $('poloha-stav').textContent = `Poloha uložená ✓ (${m.name}${m.admin1 ? `, ${m.admin1}` : ''})`;
+  } catch (e) { chyba(e); }
 };
 $('poloha-stav').textContent = ls.get('poloha') ? 'Poloha uložená ✓' : 'Poloha není nastavená.';
 
