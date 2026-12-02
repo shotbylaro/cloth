@@ -8,13 +8,14 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🧺%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Libre+Franklin:ital,wght@0,400;0,500;0,700;0,800;0,900;1,900&family=Rubik+Mono+One&family=Sedgwick+Ave+Display&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="satna">
 
 <header class="satna-hlava">
   <h1>Romanova šatna</h1>
+  <label class="prepinac"><input type="checkbox" id="b-fotky"> Skutečné fotky</label>
   <a class="tag" href="./" style="--c: var(--zluta); --r: 2deg">Veřejná stránka</a>
 </header>
 
@@ -34,14 +35,16 @@
     <h2>Co dnes na sebe?</h2>
     <p class="rano-pocasi" id="pocasi">Načítám počasí…</p>
     <fieldset>
-      <legend>Na jakou barvu máš chuť? Nemusíš vybrat nic.</legend>
+      <legend>Na jakou barvu máš chuť? Klidně žádnou, nejvýš tři (čtvrtá vyhodí první).</legend>
       <div class="cipy" id="cipy"></div>
+      <button type="button" class="bez-barev" id="b-bez-barev" hidden>Zrušit barvy</button>
     </fieldset>
     <div class="rano">
       <div id="picker-postava"></div>
       <div class="rano-vysledek">
         <section class="pin" id="trend" aria-live="polite"></section>
         <div id="kusy"></div>
+        <div class="vrstvy" id="vrstvy"></div>
         <p class="nevejde" id="chybi" aria-live="polite"></p>
         <div class="ovladani">
           <button class="tag" style="--c: var(--zluta); --r: -3deg" id="b-znovu">Znovu</button>
@@ -51,7 +54,7 @@
     </div>
     <details class="upravit">
       <summary>Upravit ručně a zamknout kus</summary>
-      <ul class="sloty" id="sloty"></ul>
+      <div class="sloty" id="sloty"></div>
     </details>
   </section>
 
@@ -69,6 +72,16 @@
     <ol class="denik" id="denik"></ol>
   </section>
 
+  <section class="karta k-tipy">
+    <h2>Tipy pro tebe</h2>
+    <ul class="vkus-seznam" id="tip-dne"></ul>
+    <h3>Zapomenuté kusy</h3>
+    <p class="drobne">Čisté, sedí na dnešní počasí a dlouho jsi je neměl na sobě. „Vzít dnes“ je zamkne do outfitu.</p>
+    <ul class="tipy-kusy" id="tip-zapomenute"></ul>
+    <h3>Šatník v číslech</h3>
+    <ul class="vkus-seznam" id="tip-cisla"></ul>
+  </section>
+
   <section class="karta k-satnik">
     <h2>Šatník</h2>
     <ul class="satnik" id="satnik"></ul>
@@ -79,6 +92,7 @@
     <h3>Trendy, podle kterých vybírám</h3>
     <ul class="vkus-seznam" id="vkus-trendy"></ul>
     <h3>Moje piny z Pinterestu</h3>
+    <p class="drobne" id="vkus-odkaz"></p>
     <ul class="vkus-seznam" id="vkus-looky"></ul>
     <h3>Co ti z pinů ve skříni chybí</h3>
     <ul class="vkus-seznam" id="vkus-chybi"></ul>
@@ -98,6 +112,13 @@
     <p class="drobne">Počasí: <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0).</p>
   </section>
 </main>
+
+<dialog class="foto-kusu" id="foto" aria-labelledby="foto-popis">
+  <form method="dialog"><button class="zavrit-foto" aria-label="Zavřít">✕</button></form>
+  <img id="foto-img" alt="">
+  <p id="foto-popis"></p>
+  <button type="button" class="tag" id="b-do-kose" style="--c: var(--zluta); --r: -2deg">Do koše</button>
+</dialog>
 
 <p class="hlaska" id="hlaska" role="status" aria-live="polite"></p>
 <script type="module" src="satna.js"></script>

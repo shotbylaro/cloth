@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { noseno, jeSpinavy, potrebneTypy, navrhy, barvyNaDnes, davky, barvySedi, sedi, shoda, nejlepsiLook, ikonaPocasi, trendKarta, coChybi,
-  BARVY, TYPY } from '../shared.js';
+  BARVY, TYPY, vrstvyNavic } from '../shared.js';
 
 const KOREN = fileURLToPath(new URL('..', import.meta.url));
 const nacti = cesta => JSON.parse(readFileSync(join(KOREN, cesta), 'utf8'));
@@ -17,7 +17,10 @@ const triko = mapa['triko-bile'];
 
 const denik = { dny: [{ datum: '2026-11-10', kusy: ['triko-bile'] }, { datum: '2026-11-12', kusy: ['triko-bile'] }], vyprano: { 'triko-bile': '2026-11-11' } };
 assert.equal(noseno(triko, denik), 1, 'počítá jen nošení po praní');
-assert.equal(jeSpinavy(triko, denik), true, 'triko jde do koše po 1 nošení');
+assert.equal(jeSpinavy(triko, denik), false, 'triko vydrží víc dní');
+const triDny = { dny: ['2026-11-12', '2026-11-13', '2026-11-14'].map(datum => ({ datum, kusy: ['triko-bile'] })), vyprano: {} };
+assert.equal(jeSpinavy(triko, triDny), true, 'po 3 nošeních do koše');
+assert.equal(jeSpinavy(triko, { dny: [], vyprano: {}, dokose: { 'triko-bile': '2026-11-14' } }), true, 'ručně do koše');
 assert.equal(jeSpinavy(mapa['boty-bile'], { dny: Array(50).fill({ datum: '2026-11-12', kusy: ['boty-bile'] }), vyprano: {} }), false, 'boty nikdy do koše');
 assert.equal(noseno(triko, { dny: [{ datum: '2026-11-13', kusy: [], poznamka: 'jen poznámka' }], vyprano: {} }), 0, 'den bez kusů nevadí');
 
@@ -52,7 +55,18 @@ assert.equal(dve.outfit.triko.id, 'triko-zlute');
 assert.ok(barvyNaDnes(obleceni, prazdny, { t: 25, dest: false }).includes('zluta'));
 assert.ok(!barvyNaDnes(obleceni, prazdny, { t: 25, dest: false }).includes('ruzova'), 'mikina se ve 25 °C nenabízí');
 
-const spinave = { dny: [{ datum: '2026-11-20', kusy: ['triko-bile', 'triko-cerne', 'triko-zlute'] }], vyprano: {} };
+// při jinak stejné shodě vyhraje oblíbený kus
+const dvojcata = [{ ...mapa['triko-cerne'], id: 'a' }, { ...mapa['triko-cerne'], id: 'b', oblibene: true }, mapa['kalhoty-cerne'], mapa['boty-cerne']];
+for (let i = 0; i < 20; i++) assert.equal(navrhy(dvojcata, prazdny, { t: 25, dest: false })[0].outfit.triko.id, 'b', 'oblíbené triko má přednost');
+
+// vrstvy podle teploty
+assert.deepEqual(vrstvyNavic(obleceni, prazdny, { t: 12, dest: false }), [], 'v teple nic navíc');
+const zima = vrstvyNavic(obleceni, prazdny, { t: -5, dest: false }, { triko: mapa['triko-bile'] });
+assert.equal(zima.length, 3);
+assert.match(zima[0], /^Pod triko ještě TR2 černé triko/, 'spodní vrstva je jiné neutrální triko než to vybrané');
+assert.match(zima[1], /podvlékačky/);
+
+const spinave = { dny: [], vyprano: {}, dokose: { 'triko-bile': '2026-11-20', 'triko-cerne': '2026-11-20', 'triko-zlute': '2026-11-20' } };
 const d = davky(obleceni, spinave);
 assert.deepEqual(d.map(x => `${x.teplota}-${x.skupina}`).sort(), ['30-svetle', '40-tmave', '60-svetle']);
 assert.equal(d.reduce((s, x) => s + x.kusy.length, 0), 3);
@@ -95,6 +109,22 @@ function zkontroluj(o, s, kde) {
 }
 zkontroluj(obleceni, styl, 'ukázka');
 if (existsSync(join(KOREN, 'data/obleceni.json'))) zkontroluj(nacti('data/obleceni.json'), nacti('data/styl.json'), 'data');
+
+// Kresby: každý střih a vzor dá platné SVG bez děr v datech, neznámý střih spadne.
+const { kresba } = await import('./kresba.mjs');
+const strihy = ['triko', 'dlouhy', 'tilko', 'polo', 'polo-dlouhy', 'svetr', 'mikina', 'kapuce', 'kapuce-zip', 'zip', 'ctvrtzip',
+  'kosile', 'kosile-kratka', 'bunda', 'bunda-kapuce', 'vesta', 'rovne', 'siroke', 'cargo'];
+for (const strih of strihy) {
+  for (const vzor of [undefined, 'pruhy', 'svisle', 'kostka', 'fleky', 'pulka', 'rukavy', 'lampasy', 'prosivani']) {
+    const svg = kresba({ id: 'x', barva: 'cerna', kresba: { strih, vzor, doplnek: 'ruzova', potisk: 'velky', text: 'A&B' } });
+    assert.match(svg, /^<svg [^>]*viewBox="0 0 \d+ \d+"/, `${strih}/${vzor}`);
+    assert.ok(!/undefined|NaN/.test(svg), `${strih}/${vzor}: díra v SVG`);
+    assert.equal((svg.match(/</g) ?? []).length, (svg.match(/>/g) ?? []).length, `${strih}/${vzor}: rozbité značky`);
+  }
+}
+assert.match(kresba({ id: 'x', barva: 'bila', kresba: { strih: 'triko', text: 'A&B' } }), /A&amp;B/);
+assert.throws(() => kresba({ id: 'x', barva: 'bila', kresba: { strih: 'sukne' } }), /neznámý střih/);
+if (existsSync(join(KOREN, 'data/obleceni.json'))) for (const k of nacti('data/obleceni.json')) if (k.kresba) kresba(k);
 
 // Web: ven jde jen kód a dnešní fit (typ + obrázek pod hashem). Nic z karet, deníku ani poznámek.
 const tmp = mkdtempSync(join(tmpdir(), 'web-'));

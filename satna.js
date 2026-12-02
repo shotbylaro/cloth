@@ -1,5 +1,5 @@
-import { REPO, DATA, TYPY, PRACKA_KG, BARVY, BARVA_HEX, nactiJSON, postava, pocasiText, ikonaPocasi, dnes, navrhy, barvyNaDnes, davky, noseno,
-  limit, jeSpinavy, nejlepsiLook, trendKarta, coChybi, rozlozeno, cip, prekresli } from './shared.js';
+import { REPO, DATA, TYPY, PRACKA_KG, BARVY, BARVA_HEX, vrstvyNavic, nactiJSON, postava, pocasiText, ikonaPocasi, dnes, navrhy, barvyNaDnes, davky, noseno,
+  potrebneTypy, sedi, limit, jeSpinavy, nejlepsiLook, trendKarta, coChybi, rozlozeno, cip, prekresli } from './shared.js';
 
 const $ = id => document.getElementById(id);
 // localStorage: token a poloha {lat, lon}. Nic z toho neodchází do repa.
@@ -16,6 +16,7 @@ const chyba = e => hlaska(`⚠️ ${e.message}`);
 const fmt = d => new Date(`${d}T12:00`).toLocaleDateString('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric' });
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const ZEHLENI = { nizka: 'žehlit na •', stredni: 'žehlit na ••', vysoka: 'žehlit na •••' };
+const KATEGORIE = { tricka: 'triko', 'tricka-fav': 'oblíbené triko', 'mikiny-top': 'mikina top', 'mikiny-mid': 'mikina mid', kalhoty: 'kalhoty', kosile: 'košile', bundy: 'bunda' };
 
 // ---------- GitHub API ----------
 // Karty, deník, vkus i fotky jsou v soukromém repu DATA a šatna je čte i zapisuje tokenem.
@@ -38,13 +39,16 @@ async function stahni(soubor) {
 }
 
 // Fotky kusů jsou soukromé, takže se stahují s tokenem a ukazují přes blob URL.
+async function blobUrl(cesta) {
+  if (LOKALNE) return `data/${cesta}`;
+  const r = await fetch(api(DATA, `contents/${cesta}`), { headers: hlavicky('application/vnd.github.raw+json') });
+  if (!r.ok) throw new Error(`GitHub ${r.status}: ${cesta}`);
+  // svg se v <img> ukáže jen se správným typem, png pozná prohlížeč i bez něj
+  return URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: cesta.endsWith('.svg') ? 'image/svg+xml' : 'image/png' }));
+}
+// shortcut: zjednodušené obrázky všech kusů se stahují hned (~100 kB kus), u stovek dalších kusů načítat až při zobrazení
 async function nactiObrazky(kusy) {
-  await Promise.all(kusy.map(async k => {
-    if (LOKALNE) return (k.obrazek = `data/${k.obrazek}`);
-    const r = await fetch(api(DATA, `contents/${k.obrazek}`), { headers: hlavicky('application/vnd.github.raw+json') });
-    // svg se v <img> ukáže jen se správným typem, png pozná prohlížeč i bez něj
-    if (r.ok) k.obrazek = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: k.obrazek.endsWith('.svg') ? 'image/svg+xml' : 'image/png' }));
-  }));
+  await Promise.all(kusy.map(async k => { k.obrazek = await blobUrl(k.obrazek).catch(() => k.obrazek); }));
 }
 
 // Stáhne čerstvý deník, upraví ho a zapíše. Při souběžném zápisu (409) to zkusí znovu.
@@ -75,7 +79,7 @@ async function zverejni() {
 async function vyprano(kusy) {
   denik = await uprav(data => {
     data.vyprano ??= {};
-    for (const k of kusy) data.vyprano[k.id] = dnes();
+    for (const k of kusy) { data.vyprano[k.id] = dnes(); delete data.dokose?.[k.id]; }
   }, `vypráno: ${kusy.map(k => k.id).join(', ')}`);
   hlaska('Čisťoučké ✨');
   vykresli();
@@ -90,6 +94,7 @@ let pocasi = null;
 let outfit = {};
 const zamcene = {};
 let barvy = []; // barvy, na které mám dnes chuť
+const MAX_BAREV = 3;
 let nabidka = [], poradi = -1; // seřazené návrhy, po kterých jde „Znovu“
 const NAHRADNI = { t: 10, dest: false };
 const klic = o => Object.keys(TYPY).map(t => o[t]?.id ?? '').join();
@@ -148,6 +153,7 @@ function vykresliVkus() {
       if (!obleceni.some(k => k.typ === typ && k.barva === barva)) chybi[`${typ}|${barva}`] = (chybi[`${typ}|${barva}`] ?? 0) + 1;
     }
   }
+  $('vkus-odkaz').innerHTML = styl.pinterest ? `Nástěnka s tipy: <a href="${styl.pinterest}" target="_blank" rel="noopener">Pinterest</a>. Co tam přidáš, Claude přepíše do looků.` : '';
   $('vkus-looky').innerHTML = piny.length
     ? piny.map(l => `<li>${vzorky(l.kusy)} ${l.popis}</li>`).join('')
     : '<li>Zatím žádné. Ulož fotky outfitů, co se ti líbí, do složky PINTEREST/ a Claude z nich udělá looky. Do té doby vybírám podle trendů.</li>';
@@ -161,28 +167,48 @@ function vykresliVkus() {
 function vykresliPicker() {
   $('picker-postava').replaceChildren(postava(Object.values(outfit)));
   prekresli($('cipy'), [...new Set([...barvyNaDnes(obleceni, denik, pocasi ?? NAHRADNI), ...barvy])].map(b => cip(b, barvy.includes(b))).join(''));
+  $('b-bez-barev').hidden = !barvy.length;
   $('trend').innerHTML = trendKarta(nejlepsiLook(outfit, looky), 'Nic z trendů. Zkus Znovu nebo jinou barvu.');
   $('kusy').innerHTML = rozlozeno(outfit);
-  $('chybi').textContent = coChybi(outfit, barvy, zamcene);
-  $('sloty').replaceChildren(...Object.keys(TYPY).map(typ => {
-    const zamceno = typ in zamcene;
-    const li = document.createElement('li');
-    li.innerHTML = `<span class="typ">${TYPY[typ].nazev}</span>`;
-    const sel = document.createElement('select');
-    sel.setAttribute('aria-label', TYPY[typ].nazev);
-    sel.innerHTML = '<option value="">— nic —</option>' + obleceni.filter(k => k.typ === typ).map(k =>
-      `<option value="${k.id}"${outfit[typ]?.id === k.id ? ' selected' : ''}>${k.nazev}${jeSpinavy(k, denik) ? ' (v koši)' : ''}</option>`).join('');
-    sel.onchange = () => { outfit[typ] = zamcene[typ] = mapa[sel.value] ?? null; prepocitej(); vykresliPicker(); };
-    const b = document.createElement('button');
-    b.className = 'zamek';
-    b.textContent = zamceno ? '🔒' : '🔓';
-    b.setAttribute('aria-pressed', zamceno);
-    b.setAttribute('aria-label', `${zamceno ? 'Odemknout' : 'Zamknout'}: ${TYPY[typ].nazev}`);
-    b.onclick = () => { if (zamceno) delete zamcene[typ]; else zamcene[typ] = outfit[typ] ?? null; prepocitej(); vykresliPicker(); };
-    li.append(sel, b);
-    return li;
-  }));
+  const navic = vrstvyNavic(obleceni, denik, pocasi ?? NAHRADNI, outfit);
+  $('vrstvy').innerHTML = navic.length ? `<h3>Vrstvy navíc</h3><ul>${navic.map(v => `<li>${v}</li>`).join('')}</ul>` : '';
+  // typ, který ve skříni vůbec není (třeba boty bez fotek), se nehlásí jako chybějící
+  const nemam = Object.fromEntries(Object.keys(TYPY).filter(t => !obleceni.some(k => k.typ === t)).map(t => [t, null]));
+  $('chybi').textContent = coChybi(outfit, barvy, { ...nemam, ...zamcene });
+  vykresliSloty();
 }
+
+// Ruční výběr: kusy po kategoriích jako obrázky (text je u 127 kusů nerozeznatelný). Klik vybere a zamkne kus.
+const PORADI_KAT = ['bundy', 'mikiny-top', 'mikiny-mid', 'tricka-fav', 'tricka', 'kosile', 'kalhoty'];
+function vykresliSloty() {
+  const posun = Object.fromEntries([...$('sloty').querySelectorAll('.pas-kusu')].map(p => [p.dataset.kat, p.scrollLeft]));
+  $('sloty').innerHTML = Object.keys(TYPY).filter(typ => obleceni.some(k => k.typ === typ)).map(typ => {
+    const zamceno = typ in zamcene;
+    const skupiny = Object.entries(Object.groupBy(obleceni.filter(k => k.typ === typ), k => k.kategorie ?? typ))
+      .sort(([a], [b]) => (PORADI_KAT.indexOf(a) + 1 || 99) - (PORADI_KAT.indexOf(b) + 1 || 99));
+    return `<section class="slot"><div class="slot-hlava"><h3>${TYPY[typ].nazev}</h3>
+      <button type="button" class="zamek" data-zamek="${typ}" aria-pressed="${zamceno}" aria-label="${zamceno ? 'Odemknout' : 'Zamknout'}: ${TYPY[typ].nazev}">${zamceno ? '🔒' : '🔓'}</button>
+      <button type="button" class="volba-nic" data-typ="${typ}" aria-pressed="${outfit[typ] === null}">bez ${TYPY[typ].nazev.toLowerCase()}</button></div>`
+      + skupiny.map(([kat, kusy]) => `<p class="slot-kat">${KATEGORIE[kat] ?? TYPY[typ].nazev} <small>${kusy.length}</small></p>
+      <div class="pas-kusu" data-kat="${kat}">${kusy.map(k => `<button type="button" class="volba${jeSpinavy(k, denik) ? ' v-kosi-kus' : ''}" data-typ="${typ}" data-vyber="${k.id}"
+        aria-pressed="${outfit[typ]?.id === k.id}" title="${k.nazev}${jeSpinavy(k, denik) ? ' (v koši)' : ''}"><img src="${k.obrazek}" data-id="${k.id}" alt=""><b>${k.kod}</b></button>`).join('')}</div>`).join('')
+      + '</section>';
+  }).join('');
+  for (const p of $('sloty').querySelectorAll('.pas-kusu')) p.scrollLeft = posun[p.dataset.kat] ?? 0;
+}
+$('sloty').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.zamek) {
+    const typ = b.dataset.zamek;
+    if (typ in zamcene) delete zamcene[typ]; else zamcene[typ] = outfit[typ] ?? null;
+  } else {
+    const typ = b.dataset.typ;
+    outfit[typ] = zamcene[typ] = mapa[b.dataset.vyber] ?? null;
+  }
+  prepocitej();
+  vykresliPicker();
+});
 
 const poznamky = ({ prani: p }) =>
   [p.narub && 'naruby', p.susicka ? 'sušička OK' : 'nesušit v sušičce', ZEHLENI[p.zehleni]].filter(Boolean).join(', ');
@@ -197,7 +223,7 @@ function vykresliKos() {
     el.innerHTML = `<span class="dymo${svetle ? ' svetle' : ''}">${dv.teplota} °C, ${svetle ? 'světlé' : 'tmavé'}</span>
       <div class="bar"><i style="width: ${Math.min(100, (dv.kg / PRACKA_KG) * 100)}%"></i></div>
       <p>${dv.kg.toFixed(1)} z ${PRACKA_KG} kg. ${dv.kg >= PRACKA_KG ? '<b>Plná pračka, jdi na to!</b>' : 'Na plnou pračku to ještě nestačí.'}</p>
-      <ul>${dv.kusy.map(k => `<li><img src="${k.obrazek}" alt=""><span>${k.nazev}</span><small>${poznamky(k)}</small></li>`).join('')}</ul>`;
+      <ul>${dv.kusy.map(k => `<li><img src="${k.obrazek}" data-id="${k.id}" alt=""><span>${k.nazev}</span><small>${poznamky(k)}</small></li>`).join('')}</ul>`;
     const b = document.createElement('button');
     b.className = 'tag';
     b.style.setProperty('--c', 'var(--zelena)');
@@ -218,11 +244,109 @@ function vykresliSatnik() {
   $('satnik').innerHTML = obleceni.map(k => {
     const l = limit(k);
     const stav = l == null ? 'nepere se' : jeSpinavy(k, denik) ? '<span class="v-kosi">v koši</span>' : `${noseno(k, denik)}/${l}× od praní`;
-    return `<li><img src="${k.obrazek}" alt=""><span>${k.kod ? `<b>${k.kod}</b> ` : ''}${k.nazev}</span><small>${stav}</small></li>`;
+    return `<li><button type="button" class="ukaz" data-id="${k.id}" aria-label="Skutečná fotka: ${k.nazev}"><img src="${k.obrazek}" data-id="${k.id}" alt=""></button>`
+      + `<span>${k.kod ? `<b>${k.kod}</b> ` : ''}${k.nazev}</span><small>${KATEGORIE[k.kategorie] ?? TYPY[k.typ].nazev}, ${stav}</small></li>`;
   }).join('');
 }
 
-const vykresli = () => { vykresliKos(); vykresliDenik(); vykresliSatnik(); };
+// Tipy: rada ke dni, zapomenuté kusy (střídají se každý den) a pár čísel. Všechno jen tady, na web nic z toho nejde.
+const losDne = id => [...(id + dnes())].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const posledni = id => denik.dny.findLast(d => d.kusy.includes(id))?.datum ?? '';
+function serie() {
+  const zapsane = new Set(denik.dny.filter(d => d.kusy.length).map(d => d.datum));
+  const den = new Date();
+  if (!zapsane.has(dnes(den))) den.setDate(den.getDate() - 1);
+  let n = 0;
+  while (zapsane.has(dnes(den))) { n++; den.setDate(den.getDate() - 1); }
+  return n;
+}
+function vykresliTipy() {
+  const p = pocasi ?? NAHRADNI;
+  const tipy = [
+    p.dest && 'Bude pršet: bunda s kapucí a tmavé kalhoty, cákance na nich nejsou vidět.',
+    p.t < 0 && 'Mrzne. Vrstvi: triko, mikina mid a navrch bunda.',
+    p.t > 20 && 'Teplo: světlé triko a světlé kalhoty, tmavé se na slunci pečou.',
+    davky(obleceni, denik).some(d => d.kg >= PRACKA_KG) && 'Máš na plnou pračku, mrkni do koše.',
+    serie() >= 2 && `Zapisuješ ${serie()} dní v řadě. Drž to.`,
+  ].filter(Boolean);
+  $('tip-dne').innerHTML = (tipy.length ? tipy : ['Nic extra. Vyber barvu, na kterou máš chuť, a jdi.']).map(t => `<li>${t}</li>`).join('');
+  const zapomenute = obleceni.filter(k => potrebneTypy(p.t, p.dest).includes(k.typ) && sedi(k, p) && !jeSpinavy(k, denik))
+    .sort((a, b) => posledni(a.id).localeCompare(posledni(b.id)) || !!b.oblibene - !!a.oblibene || losDne(a.id) - losDne(b.id)).slice(0, 5);
+  $('tip-zapomenute').innerHTML = zapomenute.map(k => `<li>${rozlozeno({ [k.typ]: k })}<small>${posledni(k.id) ? `naposledy ${fmt(posledni(k.id))}` : 'ještě nikdy'}</small>`
+    + `<button type="button" class="vzit" data-vzit="${k.id}">Vzít dnes</button></li>`).join('') || '<li>Všechno čisté už nedávno bylo venku.</li>';
+  const od30 = dnes(new Date(Date.now() - 30 * 864e5));
+  const pocty = {};
+  for (const d of denik.dny.filter(d => d.datum >= od30)) for (const id of d.kusy) pocty[id] = (pocty[id] ?? 0) + 1;
+  const top = Object.entries(pocty).filter(([id]) => mapa[id]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const kategorie = Object.entries(Object.groupBy(obleceni, k => KATEGORIE[k.kategorie] ?? TYPY[k.typ].nazev)).map(([n, s]) => `${n} ${s.length}`).join(', ');
+  $('tip-cisla').innerHTML = [
+    `${obleceni.length} kusů: ${kategorie}.`,
+    `V koši ${obleceni.filter(k => jeSpinavy(k, denik)).length}, oblíbených triček ${obleceni.filter(k => k.oblibene).length}.`,
+    top.length ? `Nejvíc za 30 dní: ${top.map(([id, n]) => `<b>${mapa[id].kod}</b> ${mapa[id].nazev} ${n}×`).join(', ')}.` : 'Nejnošenější kusy ukážu, až bude deník plnější.',
+    `Nikdy nenošených: ${obleceni.filter(k => !posledni(k.id)).length}.`,
+  ].map(t => `<li>${t}</li>`).join('');
+}
+$('tip-zapomenute').addEventListener('click', e => {
+  const k = mapa[e.target.closest('.vzit')?.dataset.vzit];
+  if (!k) return;
+  outfit[k.typ] = zamcene[k.typ] = k;
+  prepocitej();
+  vykresliPicker();
+  document.querySelector('.k-rano').scrollIntoView();
+  hlaska(`${k.kod} ${k.nazev} je zamčený v outfitu 🔒`);
+});
+
+const vykresli = () => { vykresliKos(); vykresliDenik(); vykresliSatnik(); vykresliTipy(); };
+
+// Skutečné fotky bez pozadí jsou jen tady v šatně, všude jinde je kresba. Fotka je velká (~1 MB), stahuje se až když je potřeba.
+const fotoUrl = async k => (k.fotoUrl ??= k.foto ? await blobUrl(k.foto) : k.obrazek);
+
+// Přepínač „Skutečné fotky“: kresba se vymění za fotku, až když je obrázek na obrazovce. Bez obnovení stránky, fit zůstane.
+// Platí i pro postavu, fotky na ní sedí jen přibližně (každý kus je nafocený v jiné poloze).
+const vidim = new IntersectionObserver(zaznamy => zaznamy.forEach(async z => {
+  if (!z.isIntersecting) return;
+  vidim.unobserve(z.target);
+  const k = mapa[z.target.dataset.id];
+  const url = k && await fotoUrl(k).catch(() => null);
+  if (url && ls.get('fotky')) { z.target.src = url; z.target.dataset.foto = '1'; }
+}), { rootMargin: '300px' });
+const sleduj = () => { if (ls.get('fotky')) $('obsah').querySelectorAll('img[data-id]:not([data-foto])').forEach(i => vidim.observe(i)); };
+new MutationObserver(sleduj).observe($('obsah'), { childList: true, subtree: true });
+$('b-fotky').checked = !!ls.get('fotky');
+$('b-fotky').onchange = () => {
+  ls.set('fotky', $('b-fotky').checked || null);
+  if ($('b-fotky').checked) return sleduj();
+  vidim.disconnect();
+  for (const i of $('obsah').querySelectorAll('img[data-foto]')) { i.src = mapa[i.dataset.id]?.obrazek ?? i.src; delete i.dataset.foto; }
+};
+
+// Klik na kus ukáže skutečnou fotku i bez přepínače.
+$('obsah').addEventListener('click', async e => {
+  const k = mapa[e.target.closest('.ukaz')?.dataset.id];
+  if (!k) return;
+  try {
+    $('foto-img').src = await fotoUrl(k);
+    $('foto-popis').innerHTML = `<b>${k.kod}</b> ${k.nazev}<br><small>${KATEGORIE[k.kategorie] ?? TYPY[k.typ].nazev}`
+      + `${k.material ? `, ${k.material}` : ''}, praní ${k.prani.teplota} °C</small>`;
+    $('b-do-kose').dataset.id = k.id;
+    $('b-do-kose').disabled = jeSpinavy(k, denik);
+    $('b-do-kose').textContent = jeSpinavy(k, denik) ? 'Je v koši' : 'Do koše';
+    $('foto').showModal();
+  } catch (err) { chyba(err); }
+});
+
+// Ruční „Do koše“ (třeba propocené triko dřív, než vyprší limit).
+$('b-do-kose').onclick = async () => {
+  const k = mapa[$('b-do-kose').dataset.id];
+  try {
+    denik = await uprav(data => { (data.dokose ??= {})[k.id] = dnes(); }, `do koše: ${k.id}`);
+    $('foto').close();
+    hlaska(`${k.kod} ${k.nazev} je v koši 🧺`);
+    vykresli();
+    prepocitej();
+    vykresliPicker();
+  } catch (e) { chyba(e); }
+};
 
 // ---------- ovládání ----------
 $('b-znovu').onclick = () => {
@@ -236,9 +360,11 @@ $('b-znovu').onclick = () => {
 $('cipy').addEventListener('click', e => {
   const b = e.target.closest('.cip');
   if (!b) return;
-  barvy = barvy.includes(b.dataset.k) ? barvy.filter(x => x !== b.dataset.k) : [...barvy, b.dataset.k];
+  // nejvýš MAX_BAREV, čtvrtá vybraná vyhodí tu nejstarší
+  barvy = barvy.includes(b.dataset.k) ? barvy.filter(x => x !== b.dataset.k) : [...barvy, b.dataset.k].slice(-MAX_BAREV);
   vylosuj();
 });
+$('b-bez-barev').onclick = () => { barvy = []; vylosuj(); $('cipy').querySelector('.cip')?.focus(); };
 // Zapíše dnešek do soukromého deníku a hned pustí nasazení webu. Poznámka ke dni zůstane.
 $('b-nosim').onclick = async () => {
   const kusy = Object.values(outfit).filter(Boolean).map(k => k.id);
@@ -274,6 +400,7 @@ async function ulozPolohu(lat, lon) {
   pocasi = await nactiPocasi().catch(e => (chyba(e), null));
   vykresliPocasi();
   vylosuj();
+  vykresliTipy();
 }
 $('b-poloha').onclick = () => navigator.geolocation.getCurrentPosition(
   p => ulozPolohu(p.coords.latitude, p.coords.longitude),

@@ -2,13 +2,14 @@
 
 export const REPO = 'shotbylaro/cloth'; // veřejné: jen kód webu
 export const DATA = 'shotbylaro/cloth-data'; // soukromé: karty kusů, deník, vkus a fotky
-export const HLAVA = 'img/roman-hlava.svg'; // až bude fotka hlavy, přepiš na img/roman-hlava.png
+export const HLAVA = 'img/roman-hlava.svg';
+export const HLAVA_BEZ_BRYLI = 'img/roman-hlava-bez-bryli.svg'; // easter egg v postava()
 
 // Pořadí klíčů = pořadí typů v UI. limit = kolikrát obléct, než jde kus do koše.
 export const TYPY = {
   bunda:   { nazev: 'Bunda',   limit: 30,   kg: 1.2 },
   mikina:  { nazev: 'Mikina',  limit: 4,    kg: 0.6 },
-  triko:   { nazev: 'Triko',   limit: 1,    kg: 0.2 },
+  triko:   { nazev: 'Triko',   limit: 3,    kg: 0.2 }, // triko i košile vydrží 2–3 dny
   kalhoty: { nazev: 'Kalhoty', limit: 8,    kg: 0.7 },
   boty:    { nazev: 'Boty',    limit: null, kg: 0 }, // boty se neperou
 };
@@ -39,7 +40,8 @@ export function noseno(kus, denik) {
   return denik.dny.filter(d => d.datum > od && d.kusy.includes(kus.id)).length;
 }
 
-export const jeSpinavy = (kus, denik) => limit(kus) != null && noseno(kus, denik) >= limit(kus);
+// Do koše jde po limitu nošení, nebo ručně („Do koše“ v šatně zapíše denik.dokose[id], „Vypráno“ ho smaže).
+export const jeSpinavy = (kus, denik) => !!denik.dokose?.[kus.id] || (limit(kus) != null && noseno(kus, denik) >= limit(kus));
 
 export function potrebneTypy(t, dest) {
   const typy = ['triko', 'kalhoty', 'boty'];
@@ -79,7 +81,8 @@ export const nejlepsiLook = (outfit, looky = []) => looky.reduce((a, look) => {
 }, { look: null, shoda: 0 });
 
 // Všechny outfity z čistých kusů, které sedí na počasí a mají max jednu výraznou barvu, od nejlepšího:
-// nejvíc vybraných barev (na co mám chuť), pak nejvyšší shoda s trendem nebo pinem, pak trend z Pinterestu před stálicí.
+// nejvíc vybraných barev (na co mám chuť), pak nejvyšší shoda s trendem nebo pinem, pak trend z Pinterestu před stálicí,
+// pak víc oblíbených kusů (oblibene: true).
 // Stejně dobré jsou v náhodném pořadí, takže „Znovu“ jde po seznamu a pokaždé ukáže něco jiného.
 // Vrací jen outfity s největším možným počtem vybraných barev, aby „Znovu“ na barvy nezapomnělo.
 // zamcene: { typ: kus | null } – zamčený kus zůstane i mimo počasí, null znamená „tenhle typ dnes nechci“.
@@ -94,8 +97,9 @@ export function navrhy(obleceni, denik, pocasi, { zamcene = {}, looky = [], barv
   const serazene = (sedici.length ? sedici : kombinace.slice(0, 1)).map(outfit => {
     const ma = new Set(Object.values(outfit).filter(Boolean).map(k => k.barva));
     const nej = nejlepsiLook(outfit, looky);
-    return { outfit, ...nej, barvy: barvy.filter(b => ma.has(b)).length, pinterest: !!nej.look && nej.look.zdroj !== 'stálice', los: rnd() };
-  }).sort((a, b) => b.barvy - a.barvy || b.shoda - a.shoda || b.pinterest - a.pinterest || a.los - b.los);
+    const oblibene = Object.values(outfit).filter(k => k?.oblibene).length;
+    return { outfit, ...nej, barvy: barvy.filter(b => ma.has(b)).length, pinterest: !!nej.look && nej.look.zdroj !== 'stálice', oblibene, los: rnd() };
+  }).sort((a, b) => b.barvy - a.barvy || b.shoda - a.shoda || b.pinterest - a.pinterest || b.oblibene - a.oblibene || a.los - b.los);
   return serazene.filter(n => n.barvy === serazene[0].barvy);
 }
 
@@ -104,6 +108,21 @@ export function barvyNaDnes(obleceni, denik, pocasi) {
   const typy = potrebneTypy(pocasi.t, pocasi.dest);
   const ma = new Set(obleceni.filter(k => typy.includes(k.typ) && sedi(k, pocasi) && !jeSpinavy(k, denik)).map(k => k.barva));
   return Object.keys(BARVY).filter(b => ma.has(b));
+}
+
+// Vrstvy navíc podle počasí, které šatník nemá jako vlastní typ: spodní triko, podvlékačky, čepice.
+// Na spodní vrstvu doporučí čisté obyčejné triko ze skříně (neutrální, bez potisku a vzoru).
+export function vrstvyNavic(obleceni, denik, { t, dest }, outfit = {}) {
+  const r = [];
+  if (t < 5) {
+    const spodni = obleceni.find(k => k.typ === 'triko' && k.kategorie !== 'kosile' && ['bila', 'cerna', 'seda'].includes(k.barva)
+      && !k.kresba?.potisk && !k.kresba?.text && !k.kresba?.vzor && k.id !== outfit.triko?.id && !jeSpinavy(k, denik));
+    r.push(spodni ? `Pod triko ještě ${spodni.kod} ${spodni.nazev.toLowerCase()} jako spodní vrstvu.` : 'Pod triko ještě jedno tenké triko jako spodní vrstvu.');
+  }
+  if (t < 2) r.push('Pod kalhoty podvlékačky nebo punčocháče.');
+  if (t < -3) r.push('Čepice a rukavice, jinak ti upadnou uši.');
+  if (dest) r.push('Prší: kapuci nahoru, nebo vezmi deštník.');
+  return r;
 }
 
 export const teplotaPracky = t => (t >= 60 ? 60 : t >= 40 ? 40 : 30);
@@ -170,8 +189,9 @@ export function coChybi(outfit, barvy = [], zamcene = {}) {
 }
 
 // Kusy outfitu vedle sebe v pořadí TYPY (HTML), ať je vidět i to, co je pod bundou. Kód kusu je ten z kalendáře.
+// Tlačítko .ukaz s data-id otevře v šatně skutečnou fotku kusu.
 export const rozlozeno = outfit => `<ul class="rozlozeno">${Object.keys(TYPY).map(typ => outfit[typ]).filter(Boolean)
-  .map(k => `<li><img src="${k.obrazek}" alt=""><span>${k.kod ? `<b>${k.kod}</b> ` : ''}${k.nazev}</span></li>`).join('')}</ul>`;
+  .map(k => `<li><button type="button" class="ukaz" data-id="${k.id}"><img src="${k.obrazek}" data-id="${k.id}" alt=""><span>${k.kod ? `<b>${k.kod}</b> ` : ''}${k.nazev}</span></button></li>`).join('')}</ul>`;
 
 // Přepínací čip s barvou. data-k je klíč, podle kterého prekresli() vrátí fokus.
 export const cip = (barva, vybrano) =>
@@ -192,6 +212,7 @@ export function obrazek(k) {
   img.src = k.obrazek;
   img.alt = k.nazev ?? '';
   img.className = 'vrstva';
+  if (k.id) img.dataset.id = k.id; // šatna podle něj umí vyměnit kresbu za skutečnou fotku
   return img;
 }
 
@@ -202,5 +223,24 @@ export function postava(kusy) {
   el.innerHTML = `<img class="telo" src="img/telo.svg" alt=""><img class="hlava" src="${HLAVA}" alt="">`
     + Object.keys(TYPY).map(t => `<div class="z z-${t}"></div>`).join('');
   for (const k of kusy) if (k) el.querySelector(`.z-${k.typ}`).append(obrazek(k));
+  // Easter egg: klik kolem očí sundá brýle, další klik je zase nasadí.
+  const hlava = el.querySelector('.hlava');
+  hlava.addEventListener('click', e => {
+    const r = hlava.getBoundingClientRect();
+    const y = (e.clientY - r.top) / r.height;
+    if (y > 0.4 && y < 0.68) hlava.src = hlava.src.endsWith(HLAVA) ? HLAVA_BEZ_BRYLI : HLAVA;
+  });
+  // Tickle my feet: klik na chodidla přiblíží nohy a střídavě je polechtá pírko, nebo olízne pes. Krátké, ~1,2 s.
+  let liz = false;
+  el.addEventListener('click', e => {
+    const r = el.getBoundingClientRect();
+    if ((e.clientY - r.top) / r.height < 0.88 || el.classList.contains('lechtani')) return;
+    el.insertAdjacentHTML('beforeend', liz
+      ? `<span class="pes" aria-hidden="true">🐶</span><svg class="jazyk" viewBox="0 0 40 60" aria-hidden="true"><path d="M6 0 L34 0 L34 36 C34 52 26 58 20 58 C14 58 6 52 6 36 Z" fill="#ff6f91" stroke="#1d1d1f" stroke-width="2.5"/><path d="M20 8 L20 40" stroke="#c94f6d" stroke-width="2.5" stroke-linecap="round"/></svg><span class="hihi" role="status">slurp!</span>`
+      : '<span class="pirko" aria-hidden="true">🪶</span><span class="hihi" role="status">hihi!</span>');
+    liz = !liz;
+    el.classList.add('lechtani');
+    setTimeout(() => { el.classList.remove('lechtani'); el.querySelectorAll('.pirko, .pes, .jazyk, .hihi').forEach(x => x.remove()); }, 1300);
+  });
   return el;
 }

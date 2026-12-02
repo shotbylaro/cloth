@@ -1,10 +1,13 @@
-# What is Roman wearing today?
+# mine & clothes: What is Roman wearing today?
 
 Statický web bez databáze a bez frameworků. Veřejný je jen dnešní fit. Všechno ostatní je v soukromém repu a v šatně za tokenem.
 
-- `index.html`: veřejná stránka. Roman v dnešním fitu a datum, nic víc: žádné názvy kusů, praní, počty ani historie. Po půlnoci fit zmizí.
+- `index.html`: veřejná stránka, klidné „studio“. Kreslený Roman v dnešním fitu a datum, nic víc: žádné názvy kusů, praní, počty ani historie.
+  Po půlnoci fit zmizí a Roman zůstane v bílých trenkách (jsou součástí `img/telo.svg`, nahý nikdy). Obličej je kresba `img/roman-hlava.svg`.
 - `satna.html`: soukromá šatna, odemyká se GitHub tokenem. Ráno vybereš barvy, picker složí outfit z čistých věcí podle trendů a dáš „Dnes nosím tohle“.
-  Dál deník s celou historií a poznámkou ke dni, koš na praní, šatník s kódy kusů, vkus a nastavení.
+  Barvy jdou max 3 naráz (čtvrtá vyhodí první), „Zrušit barvy“ je zruší všechny. Ruční výběr ukazuje kusy jako obrázky po kategoriích. Při stejné shodě vyhrávají oblíbené kusy.
+  Dál tipy (rada ke dni, zapomenuté kusy s „Vzít dnes“, šatník v číslech), deník s celou historií a poznámkou ke dni, koš na praní, šatník s kódy kusů, vkus a nastavení.
+  Přepínač „Skutečné fotky“ vymění kresby za fotky bez pozadí v seznamech, postava zůstane kreslená (fotky na tělo nesednou).
 - `shared.js`: společná logika (výběr outfitu, počítání nošení, pračky). Kontrola: `node tools/test.mjs`.
 - `tools/web.mjs`: postaví veřejný web, tedy kód a dnešní fit. Spouští ho GitHub Actions (`.github/workflows/web.yml`).
 - `tools/kalendar.gs`: denní přehled v Google Kalendáři (Google Apps Script).
@@ -29,27 +32,36 @@ Lokálně: šatna na `localhost` bez tokenu čte složku `data/`, ať jde zkouš
 
 1. Fotky dej do složky `OBLECENI/`. Ta je v `.gitignore`, protože fotky z mobilu mají v EXIFu GPS.
    Ke každému kusu dvě fotky: `mikina-cerna.jpg` (celý kus, nejlíp rozložený na kontrastním podkladu) a `mikina-cerna-cedulka.jpg` (prací symboly).
-2. Vyříznutí pozadí (macOS, nic se nestahuje): `swift tools/vyrez.swift OBLECENI data/img`. Výsledné PNG nemá žádná metadata.
-3. Karta do `data/obleceni.json`. Tohle udělá Claude z fotek cedulek:
+2. Vyříznutí pozadí (macOS, nic se nestahuje): `swift tools/vyrez.swift OBLECENI data/img`. Z každé fotky vznikne `<jméno>-foto.png` bez metadat:
+   skutečná fotka bez pozadí, kterou uvidíš jen v šatně (klik na kus nebo přepínač „Skutečné fotky“).
+   Když Vision kus uřízne (třeba rukávy jiné barvy), Claude ho vyřízne po částech.
+3. Kresba: v kartě `kresba` (střih, doplňková barva, vzor, potisk nebo nápis), pak `node tools/kresba.mjs data`.
+   Vznikne `img/<id>.svg` ze společné šablony střihu, takže všechny kusy mají stejný tvar a rukávy. Kresbu vidí postava, šatník i veřejná stránka.
+   Střihy a vzory jsou popsané nahoře v `tools/kresba.mjs`.
+4. Karta do `data/obleceni.json`. Tohle udělá Claude podle seznamu (číslo kusu v kategorii, teplota praní, B bavlna, S syntetika):
 
 ```json
-{ "id": "mikina-cerna", "kod": "MI4", "typ": "mikina", "nazev": "Černá mikina", "barva": "cerna", "barvaHex": "#26262a",
-  "material": "100 % bavlna", "obrazek": "img/mikina-cerna.png",
-  "prani": { "teplota": 30, "susicka": false, "zehleni": "ne", "narub": true, "skupina": "tmave" },
-  "pocasi": { "min": -30, "max": 20, "dest": true }, "limit": 4 }
+{ "id": "mikina-01", "kod": "MI1", "typ": "mikina", "kategorie": "mikiny-top", "vrstva": "top", "nazev": "Černá mikina", "barva": "cerna",
+  "material": "bavlna", "obrazek": "img/mikina-01.svg", "foto": "img/mikina-01-foto.png", "zdroj": "P1437361",
+  "prani": { "teplota": 40, "susicka": false, "zehleni": null, "narub": true, "skupina": "tmave" },
+  "pocasi": { "min": -30, "max": 20, "dest": true },
+  "kresba": { "strih": "kapuce", "doplnek": "cervena", "potisk": "maly" } }
 ```
 
-- `kod`: krátký kód do kalendáře. Dvě písmena typu a číslo: TR triko, MI mikina, BU bunda, KA kalhoty, BO boty. Jednou daný kód se nemění, ať staré přehledy v kalendáři sedí.
-- `typ`: `triko`, `mikina`, `bunda`, `kalhoty` nebo `boty`.
+- `id`: typ a pořadové číslo (`triko-07`, `mikina-06`, `kalhoty-08`, `kosile-03`, `bunda-12`). `kategorie` ze seznamu: `tricka`, `tricka-fav` (`"oblibene": true`), `mikiny-top`, `mikiny-mid` (`vrstva`), `kalhoty`, `kosile`, `bundy`.
+- `kod`: krátký kód do kalendáře, stejné číslo jako v id: TR triko, MI mikina, KA kalhoty, KO košile, BU bunda, BO boty.
+  Jednou daný kód se nemění, ať staré přehledy v kalendáři sedí.
+- `zdroj`: původní fotka v `OBLECENI/`. Kde se praní ze seznamu nedalo přiřadit, je 30 °C (to nic nezkazí).
+- `typ`: `triko` (i košile), `mikina`, `bunda`, `kalhoty` nebo `boty`. Podle něj vybírá picker.
 - `barva`: klíč z `BARVY` v `shared.js`. Neutrální barvy jdou ke všemu, výrazná smí být v outfitu jen jedna.
 - `pocasi`: kus se nabízí, jen když je denní teplota mezi `min` a `max`. Při dešti jen kusy s `"dest": true`.
-- `limit`: počet nošení do koše. Nepovinné, výchozí hodnoty: triko 1, mikina 4, kalhoty 8, bunda 30, boty se neperou.
+- `limit`: počet nošení do koše. Nepovinné, výchozí hodnoty: triko a košile 3, mikina 4, kalhoty 8, bunda 30, boty se neperou.
+  Dřív to jde ručně: klik na kus v šatně → „Do koše“ (zapíše `denik.json → dokose`, „Vypráno“ ho smaže).
 - `zehleni`: `ne`, `nizka`, `stredni` nebo `vysoka`. `skupina`: `svetle` nebo `tmave`.
 
-4. `node tools/test.mjs` zkontroluje typy, barvy a jedinečné kódy. Pak commit a push ve složce `data/`.
+5. `node tools/test.mjs` zkontroluje typy, barvy, jedinečné kódy a kresby. Pak commit a push ve složce `data/`.
 
-Teď jsou v soukromém repu ukázková data (`"ukazka": true`, obrázky v `img/ukazka/`). Ukázkový deník se smaže sám při prvním ostrém zápisu ze šatny.
-Testy logiky běží na kopii ukázkového šatníku v `tools/ukazka/`.
+V `data/` je skutečný šatník: 127 kusů z prosince 2026 (boty zatím nejsou). Testy logiky běží na ukázkovém šatníku v `tools/ukazka/`, skutečná data jen kontrolují.
 
 ## Trendy a vkus z Pinterestu
 
@@ -63,7 +75,7 @@ Testy logiky běží na kopii ukázkového šatníku v `tools/ukazka/`.
 
 Při stejné shodě vyhrává trend, který je v seznamu dřív, takže konkrétní trendy jsou nahoře a obecné stálice dole.
 
-Vlastní vkus: uložené piny (fotky outfitů, které se ti líbí) dej do složky `PINTEREST/`. Ta je v `.gitignore`, protože jsou to cizí fotky.
+Nástěnka s tipy na Pinterestu je v `styl.json → pinterest` (soukromě, šatna na ni odkazuje). Vlastní vkus: uložené piny (fotky outfitů, které se ti líbí) dej do složky `PINTEREST/`. Ta je v `.gitignore`, protože jsou to cizí fotky.
 Claude z nich vyčte barvy po kusech a zapíše je do `styl.json → looky` ve stejném tvaru, jen s jednou barvou na typ.
 Piny mají při stejné shodě přednost před trendy. Šatna ukáže, co z pinů ve skříni chybí a na které trendy nic nemáš.
 
