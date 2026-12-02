@@ -1,0 +1,49 @@
+# Nasazení webu na GitHub Pages. Veřejný je jen kód a dnešní fit, data se berou ze soukromého repa cloth-data.
+# Spouští ho push do main, šatna po „Dnes nosím tohle“ a Apps Script po půlnoci (repository_dispatch typu web).
+name: Web
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [web]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write # smazání artefaktu po nasazení
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.nasazeni.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Soukromá data
+        uses: actions/checkout@v4
+        with:
+          repository: shotbylaro/cloth-data
+          token: ${{ secrets.DATA_TOKEN }}
+          path: data
+      - run: node tools/web.mjs data _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: nasazeni
+        uses: actions/deploy-pages@v5
+      # Artefakt veřejného repa si může stáhnout kdokoli přihlášený, tak po nasazení nesmí zůstat ani včerejší fit.
+      - name: Smazat artefakt
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+          done
