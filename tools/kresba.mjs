@@ -144,9 +144,7 @@ export function kresba(karta) {
   const plocha = barva => tvarEl.replace('/>', ` fill="${barva}"/>`);
   const cary = tvarEl.replace('/>', ` fill="none" ${OBRYS}/>`);
   const kapuce = ['kapuce', 'kapuce-zip', 'bunda-kapuce'].includes(k.strih)
-    ? `<g ${T}><path d="M54 34 C40 8 54 -24 100 -26 C146 -24 160 8 146 34 Z" fill="${dt}" ${OBRYS}/>${cara('M66 30 C58 8 70 -12 100 -14 C130 -12 142 8 134 30', '#000', 5, 0.18)}</g>`
-      // krk těla (x 88–112) by kapuce zakryla, proto se znovu nakreslí před ni
-      + `<path d="M88 56 L112 56 L112 100 L88 100 Z" fill="#f0c6a8"/>${cara('M88 56 L88 100', '#1b1b1b', 3)}${cara('M112 56 L112 100', '#1b1b1b', 3)}` : '';
+    ? `<g ${T}><path d="M54 34 C40 8 54 -24 100 -26 C146 -24 160 8 146 34 Z" fill="${dt}" ${OBRYS}/>${cara('M66 30 C58 8 70 -12 100 -14 C130 -12 142 8 134 30', '#000', 5, 0.18)}</g>` : '';
   const zrcadlo = d => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${+(200 - x).toFixed(1)} ${y}`);
   const obeStrany = (d, ...args) => cara(d, ...args) + cara(zrcadlo(d), ...args);
   const lampas = rukav === 'dlouhy' ? `M${48 - o} 108 L${29 - o} 238` : `M${48 - o} 108 L${36 - o} 154`;

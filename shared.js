@@ -263,7 +263,7 @@ function zvukLizani() {
 export function postava(kusy) {
   const el = document.createElement('div');
   el.className = 'postava';
-  el.innerHTML = `<img class="telo" src="img/telo.svg" alt=""><img class="hlava" src="${HLAVA}" alt="">`
+  el.innerHTML = `<img class="telo" src="img/telo.svg" alt=""><div class="krk"></div><img class="hlava" src="${HLAVA}" alt="">`
     + Object.keys(TYPY).map(t => `<div class="z z-${t}"></div>`).join('');
   for (const k of kusy) if (k) el.querySelector(`.z-${k.typ}`).append(obrazek(k));
   // Easter egg: klik kolem očí sundá brýle, další klik je zase nasadí.
