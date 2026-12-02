@@ -10,6 +10,7 @@ export const TYPY = {
   bunda:   { nazev: 'Bunda',   limit: 30,   kg: 1.2 },
   mikina:  { nazev: 'Mikina',  limit: 4,    kg: 0.6 },
   triko:   { nazev: 'Triko',   limit: 3,    kg: 0.2 }, // triko i košile vydrží 2–3 dny
+  spodni:  { nazev: 'Spodní vrstva', limit: 2, kg: 0.15 }, // nultá vrstva pod triko (tílko, tenké triko), v šatně se do ní kus přesune
   kalhoty: { nazev: 'Kalhoty', limit: 8,    kg: 0.7 },
   boty:    { nazev: 'Boty',    limit: null, kg: 0 }, // boty se neperou
 };
@@ -47,6 +48,7 @@ export function potrebneTypy(t, dest) {
   const typy = ['triko', 'kalhoty', 'boty'];
   if (t <= 20) typy.push('mikina'); // 15–20 °C zadání neřeší, bereme lehkou mikinu
   if (t < 5 || (dest && t < 15)) typy.push('bunda');
+  if (t < 5) typy.push('spodni');
   return typy;
 }
 
@@ -54,7 +56,8 @@ export const sedi = (kus, { t, dest }) =>
   t >= kus.pocasi.min && t <= kus.pocasi.max && (!dest || kus.pocasi.dest);
 
 // Neutrální barvy jdou ke všemu, výrazná smí být v outfitu jen jedna.
-export const barvySedi = kusy => new Set(kusy.filter(k => !NEUTRALNI.includes(k.barva)).map(k => k.barva)).size <= 1;
+// Spodní vrstva skoro není vidět, do barev se nepočítá.
+export const barvySedi = kusy => new Set(kusy.filter(k => k.typ !== 'spodni' && !NEUTRALNI.includes(k.barva)).map(k => k.barva)).size <= 1;
 
 // Vkus. Trendy (styl.json → trendy) i looky z vlastních pinů (styl.json → looky) mají stejný tvar:
 // { id, nazev?, popis, zdroj?, data?, musi?: [barvy], kusy: { typ: barva | [barvy] } }.
@@ -114,7 +117,7 @@ export function barvyNaDnes(obleceni, denik, pocasi) {
 // Na spodní vrstvu doporučí čisté obyčejné triko ze skříně (neutrální, bez potisku a vzoru).
 export function vrstvyNavic(obleceni, denik, { t, dest }, outfit = {}) {
   const r = [];
-  if (t < 5) {
+  if (t < 5 && !outfit.spodni) {
     const spodni = obleceni.find(k => k.typ === 'triko' && k.kategorie !== 'kosile' && ['bila', 'cerna', 'seda'].includes(k.barva)
       && !k.kresba?.potisk && !k.kresba?.text && !k.kresba?.vzor && k.id !== outfit.triko?.id && !jeSpinavy(k, denik));
     r.push(spodni ? `Pod triko ještě ${spodni.kod} ${spodni.nazev.toLowerCase()} jako spodní vrstvu.` : 'Pod triko ještě jedno tenké triko jako spodní vrstvu.');
@@ -260,7 +263,8 @@ function zvukLizani() {
   o.connect(g).connect(ac.destination); o.start(tm); o.stop(tm + 0.15);
 }
 
-export function postava(kusy) {
+// naKus(typ, odkryjDalsi): klik na oblečení (veřejná stránka ukáže okno s Instagramem). S ním se na dotyku vrstvy neodkrývají klepnutím, ale tlačítkem v okně.
+export function postava(kusy, { naKus } = {}) {
   const el = document.createElement('div');
   el.className = 'postava';
   el.innerHTML = `<img class="telo" src="img/telo.svg" alt=""><div class="krk"></div><img class="hlava" src="${HLAVA}" alt="">`
@@ -281,8 +285,19 @@ export function postava(kusy) {
   el.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') odkryj(vrstvy(...kde(e))); });
   el.addEventListener('pointerleave', () => odkryj(0));
   el.addEventListener('click', e => {
-    if (e.pointerType === 'mouse' || !vrstvy(...kde(e))) return;
+    if (naKus || e.pointerType === 'mouse' || !vrstvy(...kde(e))) return;
     odkryj((+(el.dataset.odkryto ?? 0) + 1) % 3);
+  });
+  // Na který kus se kliklo: kalhoty podle výšky, nahoře ta vrstva, která je zrovna vidět (odjeté se přeskočí).
+  if (naKus) el.addEventListener('click', e => {
+    const [x, y] = kde(e), n = +(el.dataset.odkryto ?? 0);
+    const ma = t => !!el.querySelector(`.z-${t} img`);
+    const viditelne = ['bunda', 'mikina', 'triko'].filter(ma).filter(t => !(t === 'bunda' && n >= 1) && !(t === 'mikina' && n >= 2));
+    const typ = y > 0.56 && y < 0.88 && x > 0.2 && x < 0.8 && ma('kalhoty') ? 'kalhoty'
+      : y > 0.14 && y <= 0.56 && x > 0.04 && x < 0.96 ? viditelne[0] : null;
+    if (!typ) return;
+    const pod = viditelne.slice(1);
+    naKus(typ, typ !== 'kalhoty' && pod.length ? () => odkryj(typ === 'bunda' ? 1 : 2) : null);
   });
   // Klik na chodidla: přiblížená chodidla, pes je třikrát olízne a mlaskne. Zvuk je syntetizovaný (žádný soubor). ~3,4 s.
   el.addEventListener('click', e => {

@@ -16,7 +16,7 @@ const chyba = e => hlaska(`⚠️ ${e.message}`);
 const fmt = d => new Date(`${d}T12:00`).toLocaleDateString('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric' });
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const ZEHLENI = { nizka: 'žehlit na •', stredni: 'žehlit na ••', vysoka: 'žehlit na •••' };
-const KATEGORIE = { tricka: 'triko', 'tricka-fav': 'oblíbené triko', 'mikiny-top': 'mikina top', 'mikiny-mid': 'mikina mid', kalhoty: 'kalhoty', kosile: 'košile', bundy: 'bunda' };
+const KATEGORIE = { spodni: 'spodní vrstva', tricka: 'triko', 'tricka-fav': 'oblíbené triko', 'mikiny-top': 'mikina top', 'mikiny-mid': 'mikina mid', kalhoty: 'kalhoty', kosile: 'košile', bundy: 'bunda' };
 
 // ---------- GitHub API ----------
 // Karty, deník, vkus i fotky jsou v soukromém repu DATA a šatna je čte i zapisuje tokenem.
@@ -51,18 +51,22 @@ async function nactiObrazky(kusy) {
   await Promise.all(kusy.map(async k => { k.obrazek = await blobUrl(k.obrazek).catch(() => k.obrazek); }));
 }
 
-// Stáhne čerstvý deník, upraví ho a zapíše. Při souběžném zápisu (409) to zkusí znovu.
-async function uprav(zmena, zprava) {
+// Stáhne čerstvý soubor (výchozí deník), upraví ho a zapíše. Při souběžném zápisu (409) to zkusí znovu.
+async function uprav(zmena, zprava, soubor = 'denik.json') {
   if (!ls.get('token')) throw new Error('Bez tokenu se nic nezapíše.');
   for (let pokus = 0; pokus < 3; pokus++) {
-    const { data, sha } = await stahni('denik.json');
-    if (data.ukazka) { data.dny = []; data.vyprano = {}; delete data.ukazka; } // první ostrý zápis smaže ukázková data
-    zmena(data);
-    data.dny.sort((a, b) => a.datum.localeCompare(b.datum));
-    const r = await fetch(api(DATA, 'contents/denik.json'), {
+    const { data, sha } = await stahni(soubor);
+    if (soubor === 'denik.json') {
+      if (data.ukazka) { data.dny = []; data.vyprano = {}; delete data.ukazka; } // první ostrý zápis smaže ukázková data
+      zmena(data);
+      data.dny.sort((a, b) => a.datum.localeCompare(b.datum));
+    } else zmena(data);
+    // obleceni.json je řádek na kartu, ať zůstane čitelný diff
+    const text = soubor === 'obleceni.json' ? '[\n' + data.map(k => '  ' + JSON.stringify(k)).join(',\n') + '\n]\n' : JSON.stringify(data, null, 1) + '\n';
+    const r = await fetch(api(DATA, `contents/${soubor}`), {
       method: 'PUT',
       headers: hlavicky(),
-      body: JSON.stringify({ message: zprava, content: do64(JSON.stringify(data, null, 1) + '\n'), sha }),
+      body: JSON.stringify({ message: zprava, content: do64(text), sha }),
     });
     if (r.ok) return data;
     if (r.status !== 409) throw new Error(`GitHub ${r.status} při zápisu`);
@@ -357,6 +361,9 @@ $('obsah').addEventListener('click', async e => {
     $('b-do-kose').dataset.id = k.id;
     $('b-do-kose').disabled = jeSpinavy(k, denik);
     $('b-do-kose').textContent = jeSpinavy(k, denik) ? 'Je v koši' : 'Do koše';
+    $('b-spodni').dataset.id = k.id;
+    $('b-spodni').hidden = !['triko', 'spodni'].includes(k.typ) || k.kategorie === 'kosile';
+    $('b-spodni').textContent = k.typ === 'spodni' ? 'Zpátky mezi trička' : 'Dát do spodní vrstvy';
     $('foto').showModal();
   } catch (err) { chyba(err); }
 });
@@ -368,6 +375,26 @@ $('b-do-kose').onclick = async () => {
     denik = await uprav(data => { (data.dokose ??= {})[k.id] = dnes(); }, `do koše: ${k.id}`);
     $('foto').close();
     hlaska(`${k.kod} ${k.nazev} je v koši 🧺`);
+    vykresli();
+    prepocitej();
+    vykresliPicker();
+  } catch (e) { chyba(e); }
+};
+
+// Spodní (nultá) vrstva: kus se přesune z trik do vlastní skupiny a picker ho dává pod triko, když je zima.
+$('b-spodni').onclick = async () => {
+  const k = mapa[$('b-spodni').dataset.id];
+  const doSpodni = k.typ === 'triko';
+  const prepni = c => {
+    if (doSpodni) Object.assign(c, { typ: 'spodni', kategoriePuvodni: c.kategorie, kategorie: 'spodni' });
+    else { Object.assign(c, { typ: 'triko', kategorie: c.kategoriePuvodni ?? 'tricka' }); delete c.kategoriePuvodni; }
+  };
+  try {
+    await uprav(data => { const c = data.find(x => x.id === k.id); if (c) prepni(c); }, `${k.id}: ${doSpodni ? 'spodní vrstva' : 'zpátky mezi trička'}`, 'obleceni.json');
+    prepni(k);
+    for (const t of Object.keys(TYPY)) if (outfit[t]?.id === k.id || zamcene[t]?.id === k.id) { delete outfit[t]; delete zamcene[t]; }
+    $('foto').close();
+    hlaska(doSpodni ? `${k.kod} je teď spodní vrstva 🩲` : `${k.kod} je zase mezi tričky`);
     vykresli();
     prepocitej();
     vykresliPicker();

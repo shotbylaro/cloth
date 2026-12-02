@@ -24,7 +24,7 @@ assert.equal(jeSpinavy(triko, { dny: [], vyprano: {}, dokose: { 'triko-bile': '2
 assert.equal(jeSpinavy(mapa['boty-bile'], { dny: Array(50).fill({ datum: '2026-11-12', kusy: ['boty-bile'] }), vyprano: {} }), false, 'boty nikdy do koše');
 assert.equal(noseno(triko, { dny: [{ datum: '2026-11-13', kusy: [], poznamka: 'jen poznámka' }], vyprano: {} }), 0, 'den bez kusů nevadí');
 
-assert.deepEqual(potrebneTypy(2, false).sort(), ['boty', 'bunda', 'kalhoty', 'mikina', 'triko']);
+assert.deepEqual(potrebneTypy(2, false).sort(), ['boty', 'bunda', 'kalhoty', 'mikina', 'spodni', 'triko']);
 assert.ok(potrebneTypy(10, true).includes('bunda'), 'déšť pod 15 °C = bunda');
 assert.ok(!potrebneTypy(10, false).includes('bunda'));
 assert.deepEqual(potrebneTypy(25, false).sort(), ['boty', 'kalhoty', 'triko']);
@@ -65,6 +65,8 @@ const zima = vrstvyNavic(obleceni, prazdny, { t: -5, dest: false }, { triko: map
 assert.equal(zima.length, 3);
 assert.match(zima[0], /^Pod triko ještě TR2 černé triko/, 'spodní vrstva je jiné neutrální triko než to vybrané');
 assert.match(zima[1], /podvlékačky/);
+assert.equal(vrstvyNavic(obleceni, prazdny, { t: -5, dest: false }, { spodni: mapa['triko-bile'] }).length, 2, 'se spodní vrstvou v outfitu už ji neradí');
+assert.ok(barvySedi([{ typ: 'triko', barva: 'zluta' }, { typ: 'spodni', barva: 'cervena' }]), 'spodní vrstva se do barev nepočítá');
 
 const spinave = { dny: [], vyprano: {}, dokose: { 'triko-bile': '2026-11-20', 'triko-cerne': '2026-11-20', 'triko-zlute': '2026-11-20' } };
 const d = davky(obleceni, spinave);

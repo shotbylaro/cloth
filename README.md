@@ -10,7 +10,7 @@ Statický web bez databáze a bez frameworků. Veřejný je jen dnešní fit. V�
   Přepínač „Skutečné fotky“ vymění kresby za fotky bez pozadí v seznamech, postava zůstane kreslená (fotky na tělo nesednou).
 - `shared.js`: společná logika (výběr outfitu, počítání nošení, pračky). Kontrola: `node tools/test.mjs`.
 - `tools/web.mjs`: postaví veřejný web, tedy kód a dnešní fit. Spouští ho GitHub Actions (`.github/workflows/web.yml`).
-- `tools/kalendar.gs`: denní přehled v Google Kalendáři (Google Apps Script).
+- `tools/kalendar.gs`: denní zápis fitu do Google Tabulky, volitelně i do Google Kalendáře (Google Apps Script).
 
 ## Kde jsou data
 
@@ -102,10 +102,12 @@ Piny mají při stejné shodě přednost před trendy. Šatna ukáže, co z pin�
 4. **GitHub Pages:** `cloth` → Settings → Pages → Source: *GitHub Actions*.
 5. **Doména:** v DNS u `shotbylaro.eu` přidej záznam `CNAME outfit → shotbylaro.github.io`. Potom v Settings → Pages vyplň Custom domain `outfit.shotbylaro.eu` a zapni Enforce HTTPS.
    Vlastní doména je důležitá i kvůli bezpečnosti: na `shotbylaro.github.io` by token v localStorage viděly i ostatní tvoje Pages weby.
-6. **Kalendář:** [script.google.com](https://script.google.com) → Nový projekt → vlož celý obsah `tools/kalendar.gs`.
+6. **Tabulka (a kalendář):** [script.google.com](https://script.google.com) → Nový projekt → vlož celý obsah `tools/kalendar.gs`.
    - Nastavení projektu: časové pásmo *(GMT+01:00) Praha*. Vlastnosti skriptu: `GITHUB_TOKEN` = token z bodu 2.
-   - V editoru vyber funkci `nastav` a spusť ji. Povol přístup ke Kalendáři a k externím službám.
-   - Každý den ve 23 h vznikne v kalendáři „Šatna“ celodenní událost. V názvu jsou kódy kusů, v popisu počasí, tvoje poznámka, co bylo v ostatních kalendářích (čas, název, místo) a odkaz na ten den v šatně.
+   - V editoru vyber funkci `nastav` a spusť ji. Povol přístup k Tabulkám, Kalendáři a externím službám.
+   - Skript si v Google Disku založí tabulku „Šatna – deník“ (odkaz vypíše v Protokolu provádění). Každý den ve 23 h do ní přidá řádek: datum, den, kódy, názvy kusů, teplota, déšť, poznámka.
+   - Staré dny z deníku tam dostaneš jednou funkcí `doplnTabulku`.
+   - Kalendář je vypnutý. Chceš-li i celodenní událost v kalendáři „Šatna“, nastav nahoře `DO_KALENDARE = true`.
    - Po půlnoci skript pustí nasazení webu, takže včerejší fit zmizí.
 
 Tokeny vyprší (nejpozději za rok). Šatna pak sama požádá o nový. Vyměň ho i v Apps Scriptu a `DATA_TOKEN` v Actions.
