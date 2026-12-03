@@ -263,8 +263,7 @@ function zvukLizani() {
   o.connect(g).connect(ac.destination); o.start(tm); o.stop(tm + 0.15);
 }
 
-// naKus(typ, odkryjDalsi): klik na oblečení (veřejná stránka ukáže okno s Instagramem). S ním se na dotyku vrstvy neodkrývají klepnutím, ale tlačítkem v okně.
-export function postava(kusy, { naKus } = {}) {
+export function postava(kusy) {
   const el = document.createElement('div');
   el.className = 'postava';
   el.innerHTML = `<img class="telo" src="img/telo.svg" alt=""><div class="krk"></div><img class="hlava" src="${HLAVA}" alt="">`
@@ -285,19 +284,8 @@ export function postava(kusy, { naKus } = {}) {
   el.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') odkryj(vrstvy(...kde(e))); });
   el.addEventListener('pointerleave', () => odkryj(0));
   el.addEventListener('click', e => {
-    if (naKus || e.pointerType === 'mouse' || !vrstvy(...kde(e))) return;
+    if (e.pointerType === 'mouse' || !vrstvy(...kde(e))) return;
     odkryj((+(el.dataset.odkryto ?? 0) + 1) % 3);
-  });
-  // Na který kus se kliklo: kalhoty podle výšky, nahoře ta vrstva, která je zrovna vidět (odjeté se přeskočí).
-  if (naKus) el.addEventListener('click', e => {
-    const [x, y] = kde(e), n = +(el.dataset.odkryto ?? 0);
-    const ma = t => !!el.querySelector(`.z-${t} img`);
-    const viditelne = ['bunda', 'mikina', 'triko'].filter(ma).filter(t => !(t === 'bunda' && n >= 1) && !(t === 'mikina' && n >= 2));
-    const typ = y > 0.56 && y < 0.88 && x > 0.2 && x < 0.8 && ma('kalhoty') ? 'kalhoty'
-      : y > 0.14 && y <= 0.56 && x > 0.04 && x < 0.96 ? viditelne[0] : null;
-    if (!typ) return;
-    const pod = viditelne.slice(1);
-    naKus(typ, typ !== 'kalhoty' && pod.length ? () => odkryj(typ === 'bunda' ? 1 : 2) : null);
   });
   // Klik na chodidla: přiblížená chodidla, pes je třikrát olízne a mlaskne. Zvuk je syntetizovaný (žádný soubor). ~3,4 s.
   el.addEventListener('click', e => {
