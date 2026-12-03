@@ -603,14 +603,15 @@ $('b-nosim').onclick = async () => {
   if (!kusy.length) return hlaska('Nahatý ven nepůjdeš.');
   try {
     // náhled je bonus: když se nepovede, web ukáže výchozí obrázek
-    const og = await nahrajNahled(Object.values(outfit).filter(Boolean)).then(() => true, e => { console.warn(e); return undefined; });
+    let chybaNahledu = '';
+    const og = await nahrajNahled(Object.values(outfit).filter(Boolean)).then(() => true, e => { chybaNahledu = ` Náhled odkazu se nenahrál (${e.message}).`; return undefined; });
     denik = await uprav(data => {
       const den = data.dny.find(d => d.datum === dnes());
       data.dny = [...data.dny.filter(d => d.datum !== dnes()), { ...den, datum: dnes(), kusy, pocasi, og }];
     }, `deník: ${dnes()}`);
     vykresli();
     await zverejni();
-    hlaska('Zapsáno. Na webu to bude asi za minutu ✔');
+    hlaska('Zapsáno. Na webu to bude asi za minutu ✔' + chybaNahledu);
   } catch (e) { chyba(e); }
 };
 $('f-poznamka').onsubmit = async e => {
