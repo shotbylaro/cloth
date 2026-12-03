@@ -46,9 +46,19 @@ async function blobUrl(cesta) {
   // svg se v <img> ukáže jen se správným typem, png pozná prohlížeč i bez něj
   return URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: cesta.endsWith('.svg') ? 'image/svg+xml' : 'image/png' }));
 }
-// shortcut: zjednodušené obrázky všech kusů se stahují hned (~100 kB kus), u stovek dalších kusů načítat až při zobrazení
+// Všechny svg kusů jedním GraphQL dotazem místo stovky REST požadavků. Co nevyjde (nebo není svg), dojde po jednom.
+async function nactiSvg(cesty) {
+  if (LOKALNE || !cesty.length) return {};
+  const [vlastnik, jmeno] = DATA.split('/');
+  const pole = cesty.map((c, i) => `f${i}: object(expression: ${JSON.stringify('HEAD:' + c)}) { ... on Blob { text } }`).join('\n');
+  const r = await fetch('https://api.github.com/graphql', { method: 'POST', headers: hlavicky(), body: JSON.stringify({ query: `{ repository(owner: "${vlastnik}", name: "${jmeno}") { ${pole} } }` }) });
+  const repo = r.ok ? (await r.json()).data?.repository : null;
+  return Object.fromEntries(cesty.map((c, i) => [c, repo?.[`f${i}`]?.text]).filter(([, t]) => t)
+    .map(([c, t]) => [c, URL.createObjectURL(new Blob([t], { type: 'image/svg+xml' }))]));
+}
 async function nactiObrazky(kusy) {
-  await Promise.all(kusy.map(async k => { k.obrazek = await blobUrl(k.obrazek).catch(() => k.obrazek); }));
+  const hotove = await nactiSvg([...new Set(kusy.map(k => k.obrazek).filter(c => c.endsWith('.svg')))]).catch(() => ({}));
+  await Promise.all(kusy.map(async k => { k.obrazek = hotove[k.obrazek] ?? await blobUrl(k.obrazek).catch(() => k.obrazek); }));
 }
 
 // Stáhne čerstvý soubor (výchozí deník), upraví ho a zapíše. Při souběžném zápisu (409) to zkusí znovu.
@@ -689,11 +699,13 @@ async function otevri() {
   mapa = Object.fromEntries(obleceni.map(k => [k.id, k]));
   piny = styl.looky ?? [];
   looky = [...piny, ...(styl.trendy ?? [])];
+  // počasí a obrázky najednou, ne po sobě
+  const p = nactiPocasi().catch(e => (chyba(e), null));
   await nactiObrazky(obleceni);
   $('prihlaseni').hidden = true;
   $('obsah').hidden = false;
   $('poznamka').value = denik.dny.find(d => d.datum === dnes())?.poznamka ?? '';
-  pocasi = await nactiPocasi().catch(e => (chyba(e), null));
+  pocasi = await p;
   vykresliPocasi();
   vylosuj();
   // fit připravený od včera má přednost před losováním
