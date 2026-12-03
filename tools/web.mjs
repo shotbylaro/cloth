@@ -1,7 +1,7 @@
 // Postaví veřejný web do jedné složky: kód stránek a k tomu jen dnešní fit. Spouští ho GitHub Actions (.github/workflows/web.yml).
 // Použití: node tools/web.mjs <data> <výstup>   (data = klon soukromého repa cloth-data)
 // Z dat jde ven jen typ a obrázek dnešních kusů pod jménem z hashe obsahu. Názvy, praní, deník ani poznámky ne.
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { extname, join } from 'node:path';
 
@@ -24,4 +24,13 @@ const kusy = (den?.kusy ?? []).map(id => mapa[id]).filter(Boolean).map(k => {
   return { typ: k.typ, obrazek: jmeno };
 });
 writeFileSync(join(web, 'dnes.json'), JSON.stringify(kusy.length ? { datum, kusy } : { datum: null }));
+// Náhled odkazu: dnešní obrázek ze šatny, jinak zůstane výchozí img/og.png. Jméno z hashe, ať Instagram nevezme starý z cache.
+const og = join(data, 'og/dnes.png');
+if (kusy.length && den.og && existsSync(og)) {
+  const obr = readFileSync(og);
+  const jmeno = `og-${createHash('sha256').update(obr).digest('hex').slice(0, 20)}.png`;
+  writeFileSync(join(web, jmeno), obr);
+  const html = join(web, 'index.html');
+  writeFileSync(html, readFileSync(html, 'utf8').replace('https://outfit.shotbylaro.eu/img/og.png', `https://outfit.shotbylaro.eu/${jmeno}`));
+}
 console.log(kusy.length ? 'Web s dnešním fitem.' : 'Web bez fitu.');

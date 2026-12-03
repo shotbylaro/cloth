@@ -306,3 +306,57 @@ export function postava(kusy) {
   });
   return el;
 }
+
+// ---------- náhled odkazu (og:image) ----------
+// Plakát 1200 × 630 jako veřejná stránka: nadpis vlevo, Roman v dnešním fitu na červeném bloku vpravo.
+// Šatna ho nakreslí při „Dnes nosím tohle“ a uloží do soukromých dat, web ho pak dá do <meta property="og:image">.
+// datum null = výchozí náhled bez data (Roman v trenkách), ten je v img/og.png.
+// Rozložení postavy kopíruje CSS (.postava 2 : 5, zóny v procentech), viditelnost vrstev taky: zakrytá vrstva se nekreslí.
+const ZONY = { spodni: [0, 8, 100, 48], kalhoty: [20, 47, 60, 43], boty: [12, 88, 76, 12], triko: [0, 8, 100, 48], mikina: [0, 8, 100, 48], bunda: [0, 8, 100, 48] };
+const nacti = src => new Promise((ok, chyba) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => chyba(new Error(`obrázek ${src}`)); i.src = src; });
+function vlozit(ctx, img, x, y, w, h, dole = false, stred = false) {
+  const s = Math.min(w / img.naturalWidth, h / img.naturalHeight), iw = img.naturalWidth * s, ih = img.naturalHeight * s;
+  ctx.drawImage(img, x + (w - iw) / 2, dole ? y + h - ih : stred ? y + (h - ih) / 2 : y, iw, ih);
+}
+export async function nahledFitu(kusy, datum = new Date()) {
+  const c = document.createElement('canvas');
+  c.width = 1200; c.height = 630;
+  const ctx = c.getContext('2d');
+  await document.fonts?.load('500 120px "Inter Tight"').catch(() => {});
+  const font = (vaha, px) => `${vaha} ${px}px "Inter Tight", "Helvetica Neue", Arial, sans-serif`;
+  ctx.fillStyle = '#f5f5f2'; ctx.fillRect(0, 0, 1200, 630);
+  ctx.fillStyle = '#141414';
+  ctx.font = font(500, 24);
+  ctx.fillText(datum ? datum.toLocaleDateString('cs-CZ', { day: '2-digit', month: '2-digit', year: '2-digit' }).replace(/\. ?/g, '/').replace(/\/$/, '') : 'Dnešní fit', 48, 64);
+  ctx.fillRect(48, 82, 544, 3);
+  ctx.font = font(500, 112);
+  ctx.letterSpacing = '-6px';
+  ['What is', 'Roman', 'wearing', 'today?'].forEach((r, i) => ctx.fillText(r, 44, 190 + i * 100));
+  ctx.letterSpacing = '0px';
+  ctx.fillRect(48, 540, 544, 3);
+  ctx.font = font(700, 26);
+  const den = datum?.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long' });
+  ctx.fillText(den ? den[0].toUpperCase() + den.slice(1) : 'outfit.shotbylaro.eu', 48, 584);
+  // červený blok s postavou (240 × 600 jednotek CSS → výška 520 px)
+  ctx.fillStyle = '#e5262d'; ctx.fillRect(640, 40, 512, 550);
+  const W = 208, H = 520, X = 640 + (512 - W) / 2, Y = 56;
+  const st = ctx.createRadialGradient(X + W / 2, Y + H, 4, X + W / 2, Y + H, W * 0.55);
+  st.addColorStop(0, 'rgba(0,0,0,.28)'); st.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = st; ctx.fillRect(X - 40, Y + H - 14, W + 80, 28);
+  const ma = Object.fromEntries(kusy.filter(Boolean).map(k => [k.typ, k]));
+  const skryte = new Set([...(ma.mikina || ma.bunda ? ['triko'] : []), ...(ma.bunda ? ['mikina'] : [])]);
+  const zona = (typ, img) => { const [l, t, w, h] = ZONY[typ]; vlozit(ctx, img, X + W * l / 100, Y + H * t / 100, W * w / 100, H * h / 100, typ === 'boty'); };
+  ctx.drawImage(await nacti('img/telo.svg'), X, Y, W, H);
+  for (const typ of ['spodni', 'kalhoty', 'boty', 'triko', 'mikina', 'bunda']) {
+    if (!ma[typ] || skryte.has(typ)) continue;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.14)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
+    zona(typ, await nacti(ma[typ].obrazek));
+    ctx.restore();
+  }
+  // krk přes vrstvy (jako .postava > .krk), pak hlava
+  const kx = X + W * 0.4325, kw = W * 0.135, ky = Y + H * 0.112, kh = H * 0.092, okraj = W * 0.015;
+  ctx.fillStyle = '#1b1b1b'; ctx.beginPath(); ctx.roundRect(kx, ky, kw, kh, [0, 0, kw / 2, kw / 2]); ctx.fill();
+  ctx.fillStyle = '#f0c6a8'; ctx.beginPath(); ctx.roundRect(kx + okraj, ky, kw - 2 * okraj, kh, [0, 0, kw / 2, kw / 2]); ctx.fill();
+  vlozit(ctx, await nacti(HLAVA), X + W * 0.3, Y, W * 0.4, H * 0.19, false, true);
+  return c;
+}

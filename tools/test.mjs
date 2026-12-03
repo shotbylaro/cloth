@@ -158,4 +158,14 @@ assert.equal(readdirSync(join(web, 'f')).length, 2, 'jen obrázky dnešních kus
 for (const f of ['obleceni.json', 'denik.json', 'styl.json', 'data', 'tools', 'README.md']) assert.ok(!existsSync(join(web, f)), `${f} nesmí na web`);
 assert.ok(existsSync(join(web, 'index.html')) && existsSync(join(web, 'satna.js')));
 assert.deepEqual(postav([{ datum: '2026-01-01', kusy: ['triko-zlute'] }], join(tmp, 'web2')), { datum: null }, 'včerejší fit na web nejde');
+// Náhled odkazu: bez og zůstane výchozí obrázek, s og: true jde dnešní pod hashem
+const ogImg = d => readFileSync(join(d, 'index.html'), 'utf8').match(/og:image" content="([^"]+)"/)[1];
+assert.equal(ogImg(web), 'https://outfit.shotbylaro.eu/img/og.png', 'bez og výchozí náhled');
+mkdirSync(join(data, 'og'), { recursive: true });
+writeFileSync(join(data, 'og/dnes.png'), 'png');
+postav([{ datum: dnesPraha, kusy: ['mikina-ruzova'], og: true }], join(tmp, 'web3'));
+assert.match(ogImg(join(tmp, 'web3')), /^https:\/\/outfit\.shotbylaro\.eu\/og-[0-9a-f]{20}\.png$/, 'dnešní náhled');
+assert.ok(existsSync(join(tmp, 'web3', ogImg(join(tmp, 'web3')).split('/').pop())));
+postav([{ datum: '2026-01-01', kusy: ['triko-zlute'], og: true }], join(tmp, 'web4'));
+assert.equal(ogImg(join(tmp, 'web4')), 'https://outfit.shotbylaro.eu/img/og.png', 'včerejší náhled ne');
 console.log('✓ všechno sedí');

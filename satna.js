@@ -1,4 +1,4 @@
-import { REPO, DATA, TYPY, PRACKA_KG, BARVY, BARVA_HEX, vrstvyNavic, nactiJSON, postava, pocasiText, ikonaPocasi, dnes, navrhy, barvyNaDnes, davky, noseno,
+import { nahledFitu, REPO, DATA, TYPY, PRACKA_KG, BARVY, BARVA_HEX, vrstvyNavic, nactiJSON, postava, pocasiText, ikonaPocasi, dnes, navrhy, barvyNaDnes, davky, noseno,
   potrebneTypy, sedi, limit, jeSpinavy, nejlepsiLook, trendKarta, coChybi, rozlozeno, cip, prekresli } from './shared.js';
 
 const $ = id => document.getElementById(id);
@@ -72,6 +72,16 @@ async function uprav(zmena, zprava, soubor = 'denik.json') {
     if (r.status !== 409) throw new Error(`GitHub ${r.status} při zápisu`);
   }
   throw new Error('GitHub: souběžný zápis, zkus to znovu.');
+}
+
+// Náhled odkazu (og:image): obrázek dnešního fitu do og/dnes.png. Web ho vezme, jen když má den og: true.
+async function nahrajNahled(kusy) {
+  const png = (await nahledFitu(kusy)).toDataURL('image/png').split(',')[1];
+  const url = api(DATA, 'contents/og/dnes.png');
+  const r = await fetch(url, { headers: hlavicky(), cache: 'no-store' });
+  const sha = r.ok ? (await r.json()).sha : undefined;
+  const w = await fetch(url, { method: 'PUT', headers: hlavicky(), body: JSON.stringify({ message: `náhled: ${dnes()}`, content: png, sha }) });
+  if (!w.ok) throw new Error(`GitHub ${w.status} při zápisu náhledu`);
 }
 
 // Spustí nasazení webu (GitHub Actions v repu cloth). To si ze soukromého repa vezme jen dnešní fit.
@@ -582,9 +592,11 @@ $('b-nosim').onclick = async () => {
   const kusy = Object.values(outfit).filter(Boolean).map(k => k.id);
   if (!kusy.length) return hlaska('Nahatý ven nepůjdeš.');
   try {
+    // náhled je bonus: když se nepovede, web ukáže výchozí obrázek
+    const og = await nahrajNahled(Object.values(outfit).filter(Boolean)).then(() => true, e => { console.warn(e); return undefined; });
     denik = await uprav(data => {
       const den = data.dny.find(d => d.datum === dnes());
-      data.dny = [...data.dny.filter(d => d.datum !== dnes()), { ...den, datum: dnes(), kusy, pocasi }];
+      data.dny = [...data.dny.filter(d => d.datum !== dnes()), { ...den, datum: dnes(), kusy, pocasi, og }];
     }, `deník: ${dnes()}`);
     vykresli();
     await zverejni();
